@@ -1,5 +1,8 @@
 import express from "express";
 import type { ErrorRequestHandler, RequestHandler } from "express";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./auth.js";
+import { requireAuth } from "./middleware/requireAuth.js";
 
 const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ error: "Route not found" });
@@ -14,11 +17,23 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 export function createApp() {
   const app = express();
 
+  // Better Auth reads the request body itself, so it comes before express.json()
+  app.all("/api/auth/*splat", toNodeHandler(auth));
+
   app.use(express.json());
 
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+
+  app.get("/api/me", requireAuth, (_req, res) => {
+    const { name, email, image } = res.locals.user;
+    res.status(200).json({ name, email, image });
+  });
+
+  // every movie and TMDB route needs a login, the routers themselves come in later tickets
+  app.use("/api/movies", requireAuth);
+  app.use("/api/tmdb", requireAuth);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
