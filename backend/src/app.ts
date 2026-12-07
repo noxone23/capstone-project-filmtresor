@@ -3,6 +3,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth.js";
 import { requireAuth } from "./middleware/requireAuth.js";
+import { moviesRouter } from "./routes/movies.js";
 
 const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ error: "Route not found" });
@@ -32,7 +33,7 @@ export function createApp() {
   });
 
   // every movie and TMDB route needs a login, the routers themselves come in later tickets
-  app.use("/api/movies", requireAuth);
+  app.use("/api/movies", requireAuth, moviesRouter);
   app.use("/api/tmdb", requireAuth);
 
   app.use(notFoundHandler);
