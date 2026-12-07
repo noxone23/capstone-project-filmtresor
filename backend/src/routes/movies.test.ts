@@ -1,0 +1,210 @@
+import request from "supertest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "../app.js";
+import { auth } from "../auth.js";
+import { MovieModel } from "../models/Movie.js";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// pretend that a user is logged in
+function loginAs(id: string) {
+  vi.spyOn(auth.api, "getSession").mockResolvedValue({
+    user: { id, name: "Ada", email: "ada@example.com" },
+  } as never);
+}
+
+describe("POST /api/movies", () => {
+  it("saves the movie and responds 201 with id, without _id, __v and owner", async () => {
+    loginAs("user-1");
+    vi.spyOn(MovieModel, "create").mockResolvedValue({
+      _id: "movie-1",
+      __v: 0,
+      owner: "user-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+    } as never);
+
+    const res = await request(createApp())
+      .post("/api/movies")
+      .send({ status: "collection", title: "Beetlejuice", format: "uhd" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+    });
+  });
+
+  it("takes the owner from the session and ignores owner and unknown fields in the body", async () => {
+    loginAs("user-1");
+    const create = vi.spyOn(MovieModel, "create").mockResolvedValue({
+      _id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+    } as never);
+
+    await request(createApp()).post("/api/movies").send({
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      owner: "someone-else",
+      isAdmin: true,
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      packaging: undefined,
+      edition: undefined,
+      owner: "user-1",
+    });
+  });
+  it.each([
+    ["title is missing", { status: "collection", format: "uhd" }],
+    ["title is empty", { status: "collection", title: "   ", format: "uhd" }],
+    [
+      "title is too long",
+      { status: "collection", title: "a".repeat(201), format: "uhd" },
+    ],
+    [
+      "status is unknown",
+      { status: "archive", title: "Beetlejuice", format: "uhd" },
+    ],
+    [
+      "format is unknown",
+      { status: "collection", title: "Beetlejuice", format: "laserdisc" },
+    ],
+    [
+      "packaging is unknown",
+      {
+        status: "collection",
+        title: "Beetlejuice",
+        format: "uhd",
+        packaging: "box",
+      },
+    ],
+    [
+      "format is missing for a collection movie",
+      { status: "collection", title: "Beetlejuice" },
+    ],
+    [
+      "edition is too long",
+      {
+        status: "collection",
+        title: "Beetlejuice",
+        format: "uhd",
+        edition: "a".repeat(101),
+      },
+    ],
+  ])(
+    "responds 400 with an error and saves nothing when %s",
+    async (_reason, body) => {
+      loginAs("user-1");
+      const create = vi.spyOn(MovieModel, "create").mockResolvedValue({
+        _id: "movie-1",
+        status: "collection",
+        title: "Beetlejuice",
+      } as never);
+
+      const res = await request(createApp()).post("/api/movies").send(body);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("error");
+      expect(create).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("GET /api/movies", () => {
+  it("lists only the movies of the logged-in user, newest first, in the API shape", async () => {
+    loginAs("user-1");
+    const sort = vi.fn().mockResolvedValue([
+      {
+        _id: "movie-2",
+        __v: 0,
+        owner: "user-1",
+        status: "collection",
+        title: "Heat",
+        format: "bluray",
+      },
+      {
+        _id: "movie-1",
+        __v: 0,
+        owner: "user-1",
+        status: "collection",
+        title: "Beetlejuice",
+        format: "uhd",
+      },
+    ]);
+    const find = vi
+      .spyOn(MovieModel, "find")
+      .mockReturnValue({ sort } as never);
+
+    const res = await request(createApp()).get("/api/movies");
+
+    expect(find).toHaveBeenCalledWith({ owner: "user-1" });
+    expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      {
+        id: "movie-2",
+        status: "collection",
+        title: "Heat",
+        format: "bluray",
+      },
+      {
+        id: "movie-1",
+        status: "collection",
+        title: "Beetlejuice",
+        format: "uhd",
+      },
+    ]);
+  });
+
+  it.each(["collection", "wishlist"])(
+    "filters by ?status=%s",
+    async (status) => {
+      loginAs("user-1");
+      const find = vi
+        .spyOn(MovieModel, "find")
+        .mockReturnValue({ sort: vi.fn().mockResolvedValue([]) } as never);
+
+      const res = await request(createApp()).get(
+        `/api/movies?status=${status}`,
+      );
+
+      expect(res.status).toBe(200);
+      expect(find).toHaveBeenCalledWith({ owner: "user-1", status });
+    },
+  );
+
+  it("responds 400 for an unknown status and does not query", async () => {
+    loginAs("user-1");
+    const find = vi.spyOn(MovieModel, "find");
+
+    const res = await request(createApp()).get("/api/movies?status=archive");
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("error");
+    expect(find).not.toHaveBeenCalled();
+  });
+});
+
+describe("movies routes without a login", () => {
+  it("POST and GET respond 401", async () => {
+    const post = await request(createApp())
+      .post("/api/movies")
+      .send({ status: "collection", title: "Beetlejuice", format: "uhd" });
+    const get = await request(createApp()).get("/api/movies");
+
+    expect(post.status).toBe(401);
+    expect(get.status).toBe(401);
+  });
+});
