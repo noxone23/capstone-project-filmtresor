@@ -1,6 +1,8 @@
 import useSWR from "swr";
 import { fetchMe, NotLoggedInError } from "./api";
 import { authClient } from "./auth";
+import MovieForm from "./MovieForm";
+import MovieList from "./MovieList";
 
 export default function App() {
   const {
@@ -31,17 +33,23 @@ export default function App() {
         </>
       )}
       {!isLoading && user && (
-        <p>
-          {user.image && (
-            <img
-              src={user.image}
-              alt={`Avatar von ${user.name}`}
-              width={32}
-              height={32}
-            />
-          )}{" "}
-          Angemeldet als {user.name} <button onClick={logOut}>Abmelden</button>
-        </p>
+        <>
+          <p>
+            {user.image && (
+              <img
+                src={user.image}
+                alt={`Avatar von ${user.name}`}
+                width={32}
+                height={32}
+              />
+            )}{" "}
+            Angemeldet als {user.name}{" "}
+            <button onClick={logOut}>Abmelden</button>
+          </p>
+          <MovieForm />
+          <h2>Meine Sammlung</h2>
+          <MovieList />
+        </>
       )}
       {!isLoading && !user && error instanceof NotLoggedInError && (
         <button onClick={logIn}>Mit GitHub anmelden</button>
