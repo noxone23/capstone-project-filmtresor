@@ -54,3 +54,12 @@ export async function createMovie(movie: NewMovie): Promise<Movie> {
   }
   return res.json();
 }
+
+// DELETE answers 204 without a body, so there is no res.json(), errors come back like at createMovie
+export async function deleteMovie(id: string): Promise<void> {
+  const res = await fetch(`/api/movies/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Backend answered with ${res.status}`);
+  }
+}
