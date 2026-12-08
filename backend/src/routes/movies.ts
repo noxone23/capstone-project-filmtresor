@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { MovieModel, STATUSES, toMovie } from "../models/Movie.js";
 import type { Movie } from "../models/Movie.js";
 import { validateMovie } from "../validateMovie.js";
@@ -38,4 +39,25 @@ moviesRouter.post("/", async (req, res) => {
   });
 
   res.status(201).json(toMovie(movie));
+});
+
+moviesRouter.delete("/:id", async (req, res) => {
+  const { id } = req.params;
+  // an invalid id is answered like an unknown one, so nobody can tell the difference
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(404).json({ error: "Film nicht gefunden." });
+    return;
+  }
+
+  // only a movie of the logged-in user can be deleted
+  const movie = await MovieModel.findOneAndDelete({
+    _id: id,
+    owner: res.locals.user.id,
+  });
+  if (!movie) {
+    res.status(404).json({ error: "Film nicht gefunden." });
+    return;
+  }
+
+  res.status(204).send();
 });

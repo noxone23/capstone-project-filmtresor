@@ -197,6 +197,54 @@ describe("GET /api/movies", () => {
   });
 });
 
+describe("DELETE /api/movies/:id", () => {
+  // a valid id has 24 hex characters, like the ones MongoDB creates
+  const movieId = "64b7f0c2a1b2c3d4e5f60718";
+
+  it("deletes an own movie and responds 204 without a body", async () => {
+    loginAs("user-1");
+    vi.spyOn(MovieModel, "findOneAndDelete").mockResolvedValue({
+      _id: movieId,
+    } as never);
+
+    const res = await request(createApp()).delete(`/api/movies/${movieId}`);
+
+    expect(res.status).toBe(204);
+    expect(res.body).toEqual({});
+  });
+
+  it("responds 404 for a movie of someone else and only looks for the own movies", async () => {
+    loginAs("user-1");
+    const findOneAndDelete = vi
+      .spyOn(MovieModel, "findOneAndDelete")
+      .mockResolvedValue(null as never);
+
+    const res = await request(createApp()).delete(`/api/movies/${movieId}`);
+
+    expect(res.status).toBe(404);
+    expect(findOneAndDelete).toHaveBeenCalledWith({
+      _id: movieId,
+      owner: "user-1",
+    });
+  });
+
+  it("responds 404 for an invalid id without asking the database", async () => {
+    loginAs("user-1");
+    const findOneAndDelete = vi.spyOn(MovieModel, "findOneAndDelete");
+
+    const res = await request(createApp()).delete("/api/movies/abc");
+
+    expect(res.status).toBe(404);
+    expect(findOneAndDelete).not.toHaveBeenCalled();
+  });
+
+  it("responds 401 without a login", async () => {
+    const res = await request(createApp()).delete(`/api/movies/${movieId}`);
+
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("movies routes without a login", () => {
   it("POST and GET respond 401", async () => {
     const post = await request(createApp())
