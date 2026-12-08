@@ -1,5 +1,8 @@
+import { useState } from "react";
 import useSWR from "swr";
-import { fetchMovies, MOVIES_KEY } from "./api";
+import { deleteMovie, fetchMovies, MOVIES_KEY } from "./api";
+import type { Movie } from "./api";
+import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 
 const FORMAT_LABELS: Record<string, string> = {
   dvd: "DVD",
@@ -11,7 +14,36 @@ const FORMAT_LABELS: Record<string, string> = {
 };
 
 export default function MovieList() {
-  const { data: movies, error, isLoading } = useSWR(MOVIES_KEY, fetchMovies);
+  const {
+    data: movies,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR(MOVIES_KEY, fetchMovies);
+  const [movieToDelete, setMovieToDelete] = useState<Movie | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const askToDelete = (movie: Movie) => {
+    setDeleteError("");
+    setMovieToDelete(movie);
+  };
+
+  const confirmDelete = async () => {
+    if (!movieToDelete) return;
+    setDeleting(true);
+    try {
+      await deleteMovie(movieToDelete.id);
+      setMovieToDelete(null);
+      await mutate();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Unbekannter Fehler.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   if (isLoading) return <p>Lädt …</p>;
   if (error) {
@@ -21,13 +53,26 @@ export default function MovieList() {
     return <p>Noch keine Filme in der Sammlung.</p>;
   }
   return (
-    <ul>
-      {movies.map((movie) => (
-        <li key={movie.id}>
-          {movie.title}
-          {movie.format && ` (${FORMAT_LABELS[movie.format] ?? movie.format})`}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul>
+        {movies.map((movie) => (
+          <li key={movie.id}>
+            {movie.title}
+            {movie.format &&
+              ` (${FORMAT_LABELS[movie.format] ?? movie.format})`}{" "}
+            <button onClick={() => askToDelete(movie)}>Löschen</button>
+          </li>
+        ))}
+      </ul>
+      {movieToDelete && (
+        <ConfirmDeleteDialog
+          title={movieToDelete.title}
+          error={deleteError}
+          deleting={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setMovieToDelete(null)}
+        />
+      )}
+    </>
   );
 }
