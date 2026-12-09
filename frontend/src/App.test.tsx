@@ -67,6 +67,17 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the TMDB logo and the attribution text required by TMDB", async () => {
+    renderApp();
+
+    expect(await screen.findByAltText("TMDB")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows the login button when logged out and starts the GitHub login", async () => {
     renderApp();
 
