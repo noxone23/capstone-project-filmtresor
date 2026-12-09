@@ -68,6 +68,20 @@ describe("GET /api/tmdb/search", () => {
     expect(JSON.stringify(res.body)).not.toContain("secret-key");
   });
 
+  it("gives the request to TMDB a time limit, so a hanging TMDB cannot hang the answer", async () => {
+    loginAs("user-1");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ results: [] }));
+
+    await request(createApp()).get("/api/tmdb/search?q=alien");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
   it("responds 502 without TMDB details when TMDB answers with an error", async () => {
     loginAs("user-1");
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
@@ -147,6 +161,33 @@ describe("GET /api/tmdb/movie/:id", () => {
     expect(String(fetchSpy.mock.calls[0][0])).toContain(
       "append_to_response=credits",
     );
+  });
+
+  it("keeps only the first 10 names of a job, so a long crew list still fits the limit of the movie", async () => {
+    loginAs("user-1");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({
+        id: 1,
+        title: "Big Movie",
+        poster_path: null,
+        overview: "",
+        genres: [],
+        credits: {
+          cast: [],
+          crew: Array.from({ length: 15 }, (_, i) => ({
+            name: `Editor ${i + 1}`,
+            job: "Editor",
+          })),
+        },
+      }),
+    );
+
+    const res = await request(createApp()).get("/api/tmdb/movie/1");
+
+    const names = res.body.crew.editor.split(", ");
+    expect(names).toHaveLength(10);
+    expect(names[0]).toBe("Editor 1");
+    expect(names[9]).toBe("Editor 10");
   });
 
   it.each(["abc", "0", "-5", "1.5"])(

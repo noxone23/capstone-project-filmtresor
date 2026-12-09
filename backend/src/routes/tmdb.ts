@@ -49,12 +49,13 @@ type MovieDetails = {
   credits: { cast: { name: string }[]; crew: CrewMember[] };
 };
 
-// the names of everyone with one of the given jobs, as one text: "A, B"
+// the names of the first 10 people with one of the given jobs, as one text: "A, B"
+// a long crew list would not fit the limit of 500 characters when the movie is saved
 function namesOf(crew: CrewMember[], jobs: string[]) {
   const names = crew
     .filter((member) => jobs.includes(member.job))
     .map((member) => member.name);
-  return names.join(", ");
+  return names.slice(0, 10).join(", ");
 }
 
 tmdbRouter.get("/movie/:id", async (req, res) => {

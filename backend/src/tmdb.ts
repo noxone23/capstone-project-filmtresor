@@ -18,7 +18,8 @@ export async function tmdbFetch(
 
   let res: Response;
   try {
-    res = await fetch(url);
+    // a hanging TMDB would hang the answer too, so give up after a few seconds
+    res = await fetch(url, { signal: AbortSignal.timeout(8000) });
   } catch {
     throw new TmdbUnavailableError();
   }
