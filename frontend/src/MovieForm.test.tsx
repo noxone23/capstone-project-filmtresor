@@ -120,10 +120,12 @@ describe("MovieForm", () => {
       await screen.findByRole("button", { name: /Alien.*1979/ }),
     );
 
-    expect(
-      await screen.findByText("1979 · Horror, Science Fiction"),
-    ).toBeInTheDocument();
+    expect(await screen.findByAltText("Poster von Alien")).toBeInTheDocument();
     expect(screen.getByLabelText("Titel")).toHaveValue("Alien");
+    expect(screen.getByLabelText("Jahr")).toHaveValue(1979);
+    expect(screen.getByLabelText("Genre")).toHaveValue(
+      "Horror, Science Fiction",
+    );
 
     await userEvent.selectOptions(screen.getByLabelText("Medium"), "bluray");
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
@@ -143,9 +145,32 @@ describe("MovieForm", () => {
       crew: alien.crew,
       cast: ["Sigourney Weaver", "Tom Skerritt"],
     });
-    expect(
-      screen.queryByText("1979 · Horror, Science Fiction"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByAltText("Poster von Alien")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Jahr")).toHaveValue(null);
+    expect(screen.getByLabelText("Genre")).toHaveValue("");
+  });
+
+  it("sends the year and genres the person typed, also without a TMDB movie", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) =>
+        String(input) === "/api/movies"
+          ? Response.json({ id: "movie-1" }, { status: 201 })
+          : Response.json([]),
+      );
+    renderForm();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "Hard Boiled");
+    await userEvent.type(screen.getByLabelText("Jahr"), "1992");
+    await userEvent.type(screen.getByLabelText("Genre"), "Action, Thriller, ");
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
+    const post = fetchSpy.mock.calls.find(([url]) => url === "/api/movies");
+    const sent = JSON.parse(String(post?.[1]?.body));
+    expect(sent.releaseYear).toBe(1992);
+    expect(sent.genres).toEqual(["Action", "Thriller"]);
+    expect(sent).not.toHaveProperty("tmdbId");
   });
 
   it("fills the crew and cast fields from TMDB and sends what the person changed", async () => {

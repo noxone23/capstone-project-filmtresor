@@ -22,9 +22,6 @@ function TmdbSummary({ movie }: { movie: TmdbMovie }) {
           alt={`Poster von ${movie.title}`}
         />
       )}
-      <p>
-        {movie.releaseYear} · {movie.genres.join(", ")}
-      </p>
     </div>
   );
 }
@@ -37,26 +34,30 @@ function filledCrew(crew: Crew): Crew {
 }
 
 // "A, B" becomes ["A", "B"], empty names are dropped
-function castNames(text: string): string[] {
+function listFromText(text: string): string[] {
   return text
     .split(",")
     .map((name) => name.trim())
     .filter(Boolean);
 }
 
+// what the person can change besides title, medium, packaging and edition, all of it as text
+type Details = { crew: Crew; cast: string; year: string; genres: string };
+
 // everything the form sends besides title, medium, packaging and edition
-function extraFields(tmdb: TmdbMovie | null, crew: Crew, castText: string) {
+function extraFields(
+  tmdb: TmdbMovie | null,
+  { crew, cast, year, genres }: Details,
+) {
   const crewTexts = filledCrew(crew);
-  const names = castNames(castText);
+  const castNames = listFromText(cast);
+  const genreNames = listFromText(genres);
   return {
-    ...(tmdb && {
-      tmdbId: tmdb.tmdbId,
-      releaseYear: tmdb.releaseYear,
-      posterPath: tmdb.posterPath,
-      genres: tmdb.genres,
-    }),
+    ...(tmdb && { tmdbId: tmdb.tmdbId, posterPath: tmdb.posterPath }),
+    ...(year.trim() !== "" && { releaseYear: Number(year) }),
+    ...(genreNames.length > 0 && { genres: genreNames }),
     ...(Object.keys(crewTexts).length > 0 && { crew: crewTexts }),
-    ...(names.length > 0 && { cast: names }),
+    ...(castNames.length > 0 && { cast: castNames }),
   };
 }
 
@@ -72,6 +73,9 @@ export default function MovieForm() {
   const [crew, setCrew] = useState<Crew>({});
   // the cast is one text with commas, extraFields turns it into a list when saving
   const [cast, setCast] = useState("");
+  const [year, setYear] = useState("");
+  // the genres are one text with commas, like the cast
+  const [genres, setGenres] = useState("");
   const { mutate } = useSWRConfig();
   // same key as the list, so there is only one request and one cache
   const { data: movies } = useSWR(MOVIES_KEY, fetchMovies);
@@ -87,6 +91,8 @@ export default function MovieForm() {
       setTitle(movie.title);
       setCrew(movie.crew);
       setCast(movie.cast.join(", "));
+      setYear(movie.releaseYear ? String(movie.releaseYear) : "");
+      setGenres(movie.genres.join(", "));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unbekannter Fehler.");
     }
@@ -104,11 +110,13 @@ export default function MovieForm() {
         format,
         packaging,
         edition,
-        ...extraFields(tmdb, crew, cast),
+        ...extraFields(tmdb, { crew, cast, year, genres }),
       });
       setTitle("");
       setCrew({});
       setCast("");
+      setYear("");
+      setGenres("");
       setFormat("");
       setPackaging("");
       setEdition("");
@@ -143,6 +151,26 @@ export default function MovieForm() {
           <label>
             Titel{" "}
             <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+        </p>
+        <p>
+          <label>
+            Jahr{" "}
+            <input
+              type="number"
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Genre{" "}
+            <input
+              value={genres}
+              placeholder="Action, Thriller"
+              onChange={(e) => setGenres(e.target.value)}
+            />
           </label>
         </p>
         <p>
