@@ -14,6 +14,14 @@ export async function fetchMe(): Promise<User> {
   return res.json();
 }
 
+export type Crew = {
+  director?: string;
+  cinematography?: string;
+  writer?: string;
+  editor?: string;
+  productionDesign?: string;
+};
+
 export type Movie = {
   id: string;
   status: "collection" | "wishlist";
@@ -21,6 +29,12 @@ export type Movie = {
   format?: string;
   packaging?: string;
   edition?: string;
+  tmdbId?: number;
+  releaseYear?: number;
+  posterPath?: string;
+  genres?: string[];
+  crew?: Crew;
+  cast?: string[];
 };
 
 // the form sends empty strings for fields the person left empty
@@ -30,7 +44,12 @@ export type NewMovie = {
   format: string;
   packaging: string;
   edition: string;
-};
+} & Partial<
+  Pick<
+    Movie,
+    "tmdbId" | "releaseYear" | "posterPath" | "genres" | "crew" | "cast"
+  >
+>;
 
 // SWR key and URL at once, so the form can reload the list after saving
 export const MOVIES_KEY = "/api/movies?status=collection";
@@ -62,4 +81,46 @@ export async function deleteMovie(id: string): Promise<void> {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error ?? `Backend answered with ${res.status}`);
   }
+}
+
+// what the backend answers for GET /api/tmdb/search
+export type TmdbHit = {
+  tmdbId: number;
+  title: string;
+  releaseYear?: number;
+  posterPath?: string;
+};
+
+// TMDB only sends the end of the poster path, the frontend adds the host and a small size
+export const POSTER_URL = "https://image.tmdb.org/t/p/w92";
+
+// errors come back like at createMovie, the backend message is meant for the person
+export async function searchTmdb(query: string): Promise<TmdbHit[]> {
+  const params = new URLSearchParams({ q: query });
+  const res = await fetch(`/api/tmdb/search?${params}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Backend answered with ${res.status}`);
+  }
+  return res.json();
+}
+
+// what the backend answers for GET /api/tmdb/movie/:id, "overview" is shown nowhere and not saved
+export type TmdbMovie = TmdbHit & {
+  genres: string[];
+  crew: Crew;
+  cast: string[];
+};
+
+export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie> {
+  const id = String(tmdbId);
+  if (!/^[1-9]\d*$/.test(id)) {
+    throw new Error("Ungültige TMDB-ID.");
+  }
+  const res = await fetch(`/api/tmdb/movie/${id}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Backend answered with ${res.status}`);
+  }
+  return res.json();
 }

@@ -66,6 +66,38 @@ describe("POST /api/movies", () => {
       owner: "user-1",
     });
   });
+  it("saves the TMDB data and answers with it", async () => {
+    loginAs("user-1");
+    const tmdb = {
+      tmdbId: 348,
+      releaseYear: 1979,
+      posterPath: "/alien.jpg",
+      genres: ["Horror", "Science Fiction"],
+      crew: {
+        director: "Ridley Scott",
+        cinematography: "Derek Vanlint",
+        writer: "Dan O'Bannon",
+        editor: "Terry Rawlings",
+        productionDesign: "Michael Seymour",
+      },
+      cast: ["Sigourney Weaver", "Tom Skerritt"],
+    };
+    const create = vi.spyOn(MovieModel, "create").mockResolvedValue({
+      _id: "movie-1",
+      status: "collection",
+      title: "Alien",
+      format: "uhd",
+      ...tmdb,
+    } as never);
+
+    const res = await request(createApp())
+      .post("/api/movies")
+      .send({ status: "collection", title: "Alien", format: "uhd", ...tmdb });
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining(tmdb));
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject(tmdb);
+  });
   it.each([
     ["title is missing", { status: "collection", format: "uhd" }],
     ["title is empty", { status: "collection", title: "   ", format: "uhd" }],
@@ -102,6 +134,10 @@ describe("POST /api/movies", () => {
         format: "uhd",
         edition: "a".repeat(101),
       },
+    ],
+    [
+      "tmdbId is not a positive whole number",
+      { status: "wishlist", title: "Alien", tmdbId: "abc" },
     ],
   ])(
     "responds 400 with an error and saves nothing when %s",

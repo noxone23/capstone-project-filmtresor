@@ -54,6 +54,13 @@ export default function App() {
       {!isLoading && !user && error instanceof NotLoggedInError && (
         <button onClick={logIn}>Mit GitHub anmelden</button>
       )}
+      <footer>
+        <img src="/tmdb-logo.svg" alt="TMDB" height={16} />
+        <p>
+          This product uses the TMDB API but is not endorsed or certified by
+          TMDB.
+        </p>
+      </footer>
     </main>
   );
 }

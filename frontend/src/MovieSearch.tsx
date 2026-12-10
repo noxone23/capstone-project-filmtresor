@@ -1,0 +1,75 @@
+import { useEffect, useState } from "react";
+import { POSTER_URL, searchTmdb, type TmdbHit } from "./api";
+
+type Props = {
+  onSelect: (tmdbId: number) => void;
+};
+
+export default function MovieSearch({ onSelect }: Props) {
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<TmdbHit[]>([]);
+  const [error, setError] = useState("");
+  // the hit is handed over, the field is emptied, and with it the list of hits is gone
+  const handleClick = (tmdbId: number) => {
+    setQuery("");
+    onSelect(tmdbId);
+  };
+
+  // debounce: every keystroke restarts the 400 ms timer, only the last one sends a request
+  useEffect(() => {
+    const text = query.trim();
+    if (!text) {
+      setHits([]);
+      setError("");
+      return;
+    }
+    // an answer of an old search must not overwrite the newer one
+    let outdated = false;
+    const timer = setTimeout(() => {
+      searchTmdb(text)
+        .then((found) => {
+          if (outdated) return;
+          setHits(found);
+          setError("");
+        })
+        .catch((err: Error) => {
+          if (outdated) return;
+          setHits([]);
+          setError(err.message);
+        });
+    }, 400);
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <div>
+      <label>
+        Film bei TMDB suchen
+        <input
+          type="search"
+          value={query}
+          maxLength={100}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <ul>
+        {/* only the first five hits, so the form below does not move far down */}
+        {hits.slice(0, 5).map((hit) => (
+          <li key={hit.tmdbId}>
+            <button type="button" onClick={() => handleClick(hit.tmdbId)}>
+              {hit.posterPath && (
+                <img src={`${POSTER_URL}${hit.posterPath}`} alt="" />
+              )}
+              {hit.title}
+              {hit.releaseYear ? ` (${hit.releaseYear})` : ""}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
