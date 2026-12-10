@@ -113,12 +113,11 @@ export type TmdbMovie = TmdbHit & {
 };
 
 export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie> {
-  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
+  const id = String(tmdbId);
+  if (!/^[1-9]\d*$/.test(id)) {
     throw new Error("Ungültige TMDB-ID.");
   }
-  const res = await fetch(
-    `/api/tmdb/movie/${encodeURIComponent(String(tmdbId))}`,
-  );
+  const res = await fetch(`/api/tmdb/movie/${id}`);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error ?? `Backend answered with ${res.status}`);
