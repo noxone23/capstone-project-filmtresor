@@ -96,7 +96,8 @@ export const POSTER_URL = "https://image.tmdb.org/t/p/w92";
 
 // errors come back like at createMovie, the backend message is meant for the person
 export async function searchTmdb(query: string): Promise<TmdbHit[]> {
-  const res = await fetch(`/api/tmdb/search?q=${encodeURIComponent(query)}`);
+  const params = new URLSearchParams({ q: query });
+  const res = await fetch(`/api/tmdb/search?${params}`);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error ?? `Backend answered with ${res.status}`);
@@ -112,7 +113,12 @@ export type TmdbMovie = TmdbHit & {
 };
 
 export async function getTmdbMovie(tmdbId: number): Promise<TmdbMovie> {
-  const res = await fetch(`/api/tmdb/movie/${tmdbId}`);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
+    throw new Error("Ungültige TMDB-ID.");
+  }
+  const res = await fetch(
+    `/api/tmdb/movie/${encodeURIComponent(String(tmdbId))}`,
+  );
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error ?? `Backend answered with ${res.status}`);
