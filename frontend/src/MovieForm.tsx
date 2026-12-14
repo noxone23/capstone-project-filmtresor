@@ -2,10 +2,11 @@ import { useState, type SyntheticEvent } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import {
   createMovie,
-  fetchMovies,
+  fetcher,
   getTmdbMovie,
   MOVIES_KEY,
   POSTER_URL,
+  type Movie,
   type Crew,
   type TmdbMovie,
 } from "./api";
@@ -78,7 +79,7 @@ export default function MovieForm() {
   const [genres, setGenres] = useState("");
   const { mutate } = useSWRConfig();
   // same key as the list, so there is only one request and one cache
-  const { data: movies } = useSWR(MOVIES_KEY, fetchMovies);
+  const { data: movies } = useSWR<Movie[]>(MOVIES_KEY, fetcher);
   // without the check for tmdb, movies that have no tmdbId would count as equal to "no movie chosen"
   const isDuplicate =
     tmdb !== null && movies?.some((movie) => movie.tmdbId === tmdb.tmdbId);

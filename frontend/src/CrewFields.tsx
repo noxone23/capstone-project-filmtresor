@@ -41,10 +41,13 @@ export default function CrewFields({
       <p>
         <label>
           Besetzung{" "}
-          <input value={cast} onChange={(e) => onCastChange(e.target.value)} />
+          <input
+            value={cast}
+            placeholder="Jack Nicholson, Michael Keaton"
+            onChange={(e) => onCastChange(e.target.value)}
+          />
         </label>
       </p>
-      <p>Mehrere Namen der Besetzung mit Komma trennen.</p>
     </details>
   );
 }
