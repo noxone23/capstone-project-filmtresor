@@ -14,6 +14,7 @@ export const PACKAGINGS = [
   "steelbook",
   "mediabook",
   "slipcase",
+  "collectors",
   "other",
 ] as const;
 
@@ -33,7 +34,6 @@ export type Movie = {
   title: string;
   format?: (typeof FORMATS)[number];
   packaging?: (typeof PACKAGINGS)[number];
-  edition?: string;
   tmdbId?: number;
   releaseYear?: number;
   posterPath?: string;
@@ -61,7 +61,6 @@ const movieSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     format: { type: String, enum: FORMATS },
     packaging: { type: String, enum: PACKAGINGS },
-    edition: { type: String, maxlength: 100 },
     tmdbId: Number,
     releaseYear: Number,
     posterPath: String,
@@ -84,7 +83,6 @@ type MovieDoc = {
   title: string;
   format?: Movie["format"] | null;
   packaging?: Movie["packaging"] | null;
-  edition?: string | null;
   tmdbId?: number | null;
   releaseYear?: number | null;
   posterPath?: string | null;
@@ -112,7 +110,6 @@ export function toMovie(doc: MovieDoc): Movie {
     title: doc.title,
     format: doc.format ?? undefined,
     packaging: doc.packaging ?? undefined,
-    edition: doc.edition ?? undefined,
     tmdbId: doc.tmdbId ?? undefined,
     releaseYear: doc.releaseYear ?? undefined,
     posterPath: doc.posterPath ?? undefined,
