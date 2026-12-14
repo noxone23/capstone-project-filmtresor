@@ -31,7 +31,6 @@ export type Movie = {
   title: string;
   format?: string;
   packaging?: string;
-  edition?: string;
   tmdbId?: number;
   releaseYear?: number;
   posterPath?: string;
@@ -46,7 +45,6 @@ export type NewMovie = {
   title: string;
   format: string;
   packaging: string;
-  edition: string;
 } & Partial<
   Pick<
     Movie,

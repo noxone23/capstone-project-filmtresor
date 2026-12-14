@@ -42,10 +42,10 @@ function listFromText(text: string): string[] {
     .filter(Boolean);
 }
 
-// what the person can change besides title, medium, packaging and edition, all of it as text
+// what the person can change besides title, medium and packaging, all of it as text
 type Details = { crew: Crew; cast: string; year: string; genres: string };
 
-// everything the form sends besides title, medium, packaging and edition
+// everything the form sends besides title, medium and packaging
 function extraFields(
   tmdb: TmdbMovie | null,
   { crew, cast, year, genres }: Details,
@@ -66,7 +66,6 @@ export default function MovieForm() {
   const [title, setTitle] = useState("");
   const [format, setFormat] = useState("");
   const [packaging, setPackaging] = useState("");
-  const [edition, setEdition] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,7 +109,6 @@ export default function MovieForm() {
         title,
         format,
         packaging,
-        edition,
         ...extraFields(tmdb, { crew, cast, year, genres }),
       });
       setTitle("");
@@ -120,7 +118,6 @@ export default function MovieForm() {
       setGenres("");
       setFormat("");
       setPackaging("");
-      setEdition("");
       setTmdb(null);
       setSaved(true);
       await mutate(MOVIES_KEY);
@@ -190,7 +187,7 @@ export default function MovieForm() {
         </p>
         <p>
           <label>
-            Verpackung{" "}
+            Verpackung (Edition){" "}
             <select
               value={packaging}
               onChange={(e) => setPackaging(e.target.value)}
@@ -200,17 +197,9 @@ export default function MovieForm() {
               <option value="steelbook">Steelbook</option>
               <option value="mediabook">Mediabook</option>
               <option value="slipcase">Schuber</option>
+              <option value="collectors">Collector's Edition</option>
               <option value="other">Andere</option>
             </select>
-          </label>
-        </p>
-        <p>
-          <label>
-            Edition{" "}
-            <input
-              value={edition}
-              onChange={(e) => setEdition(e.target.value)}
-            />
           </label>
         </p>
         {error && <p role="alert">{error}</p>}

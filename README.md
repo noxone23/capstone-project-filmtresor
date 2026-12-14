@@ -7,7 +7,7 @@ Filmtresor ist eine Web-App für Filmsammler:innen. Man meldet sich mit GitHub a
 ## Funktionen
 
 - Anmeldung und Abmeldung mit GitHub
-- Filme über die TMDB-Suche finden und mit eigenen Angaben speichern (Medium, Verpackung, Edition, Bewertung, Review)
+- Filme über die TMDB-Suche finden und mit eigenen Angaben speichern (Medium, Verpackung bzw. Edition, Bewertung, Review)
 - Sammlung als Poster-Raster mit Suche, Filtern und Sortierung
 - Detailansicht, Bearbeiten, Rewatch protokollieren, Löschen
 - Wunschliste und Tagebuch aller Sichtungen
@@ -107,8 +107,7 @@ Die Tests laufen einmal durch (kein Watch-Modus). Sie brauchen weder eine echte 
 | `crew` | `{ director, cinematography, writer, editor, productionDesign }` | nein | je String |
 | `cast` | [String] | nein | |
 | `format` | `dvd` \| `bluray` \| `uhd` \| `vhs` \| `digital` \| `other` | bei `collection` | |
-| `packaging` | `standard` \| `steelbook` \| `mediabook` \| `slipcase` \| `other` | nein | |
-| `edition` | String, max. 100 | nein | |
+| `packaging` | `standard` \| `steelbook` \| `mediabook` \| `slipcase` \| `collectors` \| `other` | nein | die „Verpackung (Edition)“ |
 | `wishlistNote` | String, max. 500 | nein | nur bei `wishlist` |
 | `watchLogs` | `[{ date }]` | nein | Datum als `YYYY-MM-DD` |
 | `ratings` | `{ overall, story, acting, visuals, sound }` | nein | je 0 bis 10 in 0,5-Schritten |

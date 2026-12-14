@@ -19,17 +19,6 @@ function given(value: unknown) {
   return value === "" || value === null ? undefined : value;
 }
 
-// a text that may be missing, checked after trimming
-function isOptionalText(
-  value: unknown,
-  maxLength: number,
-): value is string | undefined {
-  return (
-    value === undefined ||
-    (typeof value === "string" && value.trim().length <= maxLength)
-  );
-}
-
 const CREW_KEYS = [
   "director",
   "cinematography",
@@ -130,7 +119,6 @@ export function validateMovie(
   const status = input.status;
   const format = given(input.format);
   const packaging = given(input.packaging);
-  const edition = given(input.edition);
 
   if (title === "") return { error: "Bitte einen Titel angeben." };
   if (title.length > 200) {
@@ -146,9 +134,6 @@ export function validateMovie(
   if (packaging !== undefined && !isOneOf(PACKAGINGS, packaging)) {
     return { error: "Die Verpackung ist ungültig." };
   }
-  if (!isOptionalText(edition, 100)) {
-    return { error: "Die Edition darf höchstens 100 Zeichen lang sein." };
-  }
   const tmdb = validateTmdbFields(input);
   if ("error" in tmdb) return tmdb;
 
@@ -158,7 +143,6 @@ export function validateMovie(
       title,
       format,
       packaging,
-      edition: edition?.trim(),
       ...tmdb.data,
     },
   };

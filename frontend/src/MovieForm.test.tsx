@@ -65,7 +65,6 @@ describe("MovieForm", () => {
           title: "Beetlejuice",
           format: "uhd",
           packaging: "",
-          edition: "",
         }),
       }),
     );
@@ -137,7 +136,6 @@ describe("MovieForm", () => {
       title: "Alien",
       format: "bluray",
       packaging: "",
-      edition: "",
       tmdbId: 348,
       releaseYear: 1979,
       posterPath: "/alien.jpg",

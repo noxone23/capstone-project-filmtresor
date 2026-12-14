@@ -62,7 +62,6 @@ describe("POST /api/movies", () => {
       title: "Beetlejuice",
       format: "uhd",
       packaging: undefined,
-      edition: undefined,
       owner: "user-1",
     });
   });
@@ -125,15 +124,6 @@ describe("POST /api/movies", () => {
     [
       "format is missing for a collection movie",
       { status: "collection", title: "Beetlejuice" },
-    ],
-    [
-      "edition is too long",
-      {
-        status: "collection",
-        title: "Beetlejuice",
-        format: "uhd",
-        edition: "a".repeat(101),
-      },
     ],
     [
       "tmdbId is not a positive whole number",
