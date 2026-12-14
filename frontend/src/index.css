@@ -91,7 +91,7 @@ footer .footer-legal {
   white-space: nowrap;
 }
 
-/* narrow window: logo and legal links share the first row, the TMDB text takes the full width below */
+/* narrow window: logo and TMDB text share the first row, the legal links take the full width below */
 @media (max-width: 767px) {
   footer {
     gap: 8px 12px;
@@ -102,13 +102,15 @@ footer .footer-legal {
     order: 1;
   }
 
-  footer .footer-legal {
+  footer p:not(.footer-legal) {
     order: 2;
+    flex: 1;
   }
 
-  footer p:not(.footer-legal) {
+  footer .footer-legal {
     order: 3;
     flex-basis: 100%;
+    text-align: right;
   }
 }
 
@@ -394,13 +396,19 @@ main details {
   grid-area: main;
   min-width: 0;
   max-width: 900px;
-  padding: 24px;
+  padding: 24px 24px calc(24px + var(--footer-height));
 }
 
+/* the footer stays at the bottom edge next to the sidebar, the content scrolls behind it */
 .layout.wide footer {
-  grid-area: footer;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: var(--side);
+  z-index: 5;
   height: var(--footer-height);
   padding-block: 0;
+  background: #fff;
 }
 
 .sidebar {
@@ -631,4 +639,371 @@ main details {
   inset: 0;
   z-index: 10;
   background: rgb(0 0 0 / 40%);
+}
+
+/* collection: a filter bar above a grid of poster cards */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+main .filters input,
+main .filters select {
+  max-width: none;
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+
+/* the reset button gets its own row, so the text does not wrap */
+.filters button {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+/* the search field spans the whole bar, the magnifier sits inside it */
+.search-field {
+  position: relative;
+  grid-column: 1 / -1;
+  align-self: stretch;
+}
+
+.search-field svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filters .search-field input {
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
+  padding-left: 32px;
+}
+
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movie-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* only for devices with a mouse, a touch screen has no hovering */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .movie-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
+  }
+}
+
+/* the poster fills the card edge to edge and fades out into the card at the bottom */
+.movie-card img,
+.movie-card .poster-placeholder {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--active);
+  filter: saturate(1.25) contrast(1.05);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+/* the texts have their own side margin, because the poster uses the whole width */
+.movie-card > :not(img):not(.poster-placeholder):not(.badge):not(.card-footer) {
+  padding-inline: 12px;
+}
+
+/* a long title takes one line and ends with ... */
+.movie-card h3 {
+  position: relative;
+  display: -webkit-box;
+  margin: -14px 0 0;
+  overflow: hidden;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+/* every line of the card stays one line, so all cards of a row are equally high */
+.movie-card p {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.movie-card .badge {
+  align-self: flex-start;
+  max-width: calc(100% - 24px);
+  margin: 0 12px 6px;
+  padding: 2px 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+}
+
+/* a thin line separates rating and delete button from the details above */
+.movie-card .card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: auto 12px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+/* the grid may use the whole width, the 900 px limit is meant for the form */
+.layout.wide main:has(.movie-grid) {
+  max-width: none;
+}
+
+/* delete is a small icon button in the corner of the card */
+.movie-card .icon-button {
+  display: flex;
+  padding: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.movie-card .icon-button:hover {
+  color: #b00020;
+}
+
+/* the confirmation floats above the page, so it does not make the page longer */
+[role="dialog"] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  width: min(90vw, 360px);
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
+}
+
+/* medium window: search on top, the four filters in the next row, the reset button under them */
+@media (min-width: 768px) {
+  .filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* wide window: search, the four filters and the small reset button share one row */
+@media (min-width: 1100px) {
+  .filters {
+    grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)) auto;
+  }
+
+  .filters .search-field {
+    grid-column: auto;
+  }
+
+  .filters button {
+    grid-column: auto;
+    justify-self: auto;
+    white-space: nowrap;
+  }
+}
+
+/* wide window: the filter bar stays under the header while the cards scroll */
+.layout.wide .filters {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 4;
+  padding-block: 12px;
+  background: #fff;
+}
+
+/* how many of the movies the filters show */
+.result-count {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* the button that opens the filters is only needed on a phone */
+.filters .filter-toggle {
+  display: none;
+}
+
+/* on a phone there are always two cards next to each other */
+@media (max-width: 767px) {
+  .movie-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* the search stays on top with the small filter button next to it, the four filters open behind it */
+  .filters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .filters .search-field {
+    grid-column: span 4;
+  }
+
+  .filters .filter-toggle {
+    display: block;
+    grid-column: span 2;
+    align-self: stretch;
+    justify-self: stretch;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+
+  .filters select {
+    grid-column: span 3;
+  }
+
+  /* the reset button is small and stands at the right edge under the filters */
+  .filters button:not(.filter-toggle) {
+    min-height: 40px;
+    padding-inline: 8px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  /* a finger needs a bigger target than a mouse */
+  .movie-card .icon-button {
+    padding: 10px;
+  }
+
+  .filters .filter-toggle::after {
+    content: " ▾";
+  }
+
+  .filters .filter-toggle[aria-expanded="true"]::after {
+    content: " ▴";
+  }
+
+  .filters:not(.open) select,
+  .filters:not(.open) button:not(.filter-toggle) {
+    display: none;
+  }
+}
+
+/* a new page fades in, the content of main is new after every change of the route */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: page-in 0.25s ease;
+  }
+
+  /* the cards build up one after the other, but only when the collection is shown first */
+  main > .movie-grid {
+    animation: none;
+  }
+
+  .movie-grid.intro .movie-card {
+    animation: card-in 0.4s ease backwards;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(6) {
+    animation-delay: 300ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(7) {
+    animation-delay: 360ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(8) {
+    animation-delay: 420ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(9) {
+    animation-delay: 480ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(10) {
+    animation-delay: 540ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(11) {
+    animation-delay: 600ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(12) {
+    animation-delay: 660ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(13) {
+    animation-delay: 720ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(14) {
+    animation-delay: 780ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(15) {
+    animation-delay: 840ms;
+  }
+
+  .movie-grid.intro .movie-card:nth-child(16) {
+    animation-delay: 900ms;
+  }
+
+  /* from the 17th card on they all follow together */
+  .movie-grid.intro .movie-card:nth-child(n + 17) {
+    animation-delay: 960ms;
+  }
 }
