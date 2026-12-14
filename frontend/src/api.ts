@@ -56,7 +56,6 @@ export type NewMovie = {
 
 // SWR key and URL at once, so the form can reload the list after saving
 export const MOVIES_KEY = "/api/movies?status=collection";
-export const WISHLIST_KEY = "/api/movies?status=wishlist";
 
 // a rejected movie throws an Error with the message of the backend
 export async function createMovie(movie: NewMovie): Promise<Movie> {

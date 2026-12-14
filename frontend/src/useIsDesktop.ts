@@ -12,6 +12,7 @@ export default function useIsDesktop(): boolean {
     const media = window.matchMedia(QUERY);
     const update = () => setIsDesktop(media.matches);
     media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
 
   return isDesktop;
