@@ -1,17 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import useSWR from "swr";
 import { deleteMovie, fetcher, MOVIES_KEY } from "./api";
 import type { Movie } from "./api";
+import CollectionFilters from "./CollectionFilters";
+import {
+  DEFAULT_FILTERS,
+  filterAndSort,
+  type Filters,
+} from "./collectionFilter";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
-
-const FORMAT_LABELS: Record<string, string> = {
-  dvd: "DVD",
-  bluray: "Blu-ray",
-  uhd: "4K Ultra HD",
-  vhs: "VHS",
-  digital: "Digital",
-  other: "Anderes",
-};
+import MovieCard from "./MovieCard";
 
 export default function MovieList() {
   const {
@@ -23,6 +22,15 @@ export default function MovieList() {
   const [movieToDelete, setMovieToDelete] = useState<Movie | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  // the cards build up one after the other only until this timer has run out
+  const [intro, setIntro] = useState(true);
+  const loaded = movies !== undefined;
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => setIntro(false), 1500);
+    return () => clearTimeout(timer);
+  }, [loaded]);
 
   const askToDelete = (movie: Movie) => {
     setDeleteError("");
@@ -50,20 +58,33 @@ export default function MovieList() {
     return <p role="alert">Die Filme konnten nicht geladen werden.</p>;
   }
   if (!movies || movies.length === 0) {
-    return <p>Noch keine Filme in der Sammlung.</p>;
+    return (
+      <p>
+        Noch keine Filme in der Sammlung.{" "}
+        <Link to="/">Neuen Eintrag anlegen</Link>
+      </p>
+    );
   }
+  const shown = filterAndSort(movies, filters);
   return (
     <>
-      <ul>
-        {movies.map((movie) => (
-          <li key={movie.id}>
-            {movie.title}
-            {movie.format &&
-              ` (${FORMAT_LABELS[movie.format] ?? movie.format})`}{" "}
-            <button onClick={() => askToDelete(movie)}>Löschen</button>
-          </li>
-        ))}
-      </ul>
+      <CollectionFilters
+        filters={filters}
+        onChange={setFilters}
+        onReset={() => setFilters(DEFAULT_FILTERS)}
+      />
+      <p className="result-count">
+        {shown.length} von {movies.length} Filmen
+      </p>
+      {shown.length === 0 ? (
+        <p>Keine Filme gefunden</p>
+      ) : (
+        <ul className={intro ? "movie-grid intro" : "movie-grid"}>
+          {shown.map((movie) => (
+            <MovieCard key={movie.id} movie={movie} onDelete={askToDelete} />
+          ))}
+        </ul>
+      )}
       {movieToDelete && (
         <ConfirmDeleteDialog
           title={movieToDelete.title}

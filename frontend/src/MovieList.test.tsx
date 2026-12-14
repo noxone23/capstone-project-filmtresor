@@ -1,22 +1,28 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MovieList from "./MovieList";
 
 function renderList() {
   // a fresh SWR cache per test, so results do not leak between tests
+  // the empty collection links to the new entry, so the list needs a router
   return render(
     <SWRConfig value={{ provider: () => new Map() }}>
-      <MovieList />
+      <MemoryRouter>
+        <MovieList />
+      </MemoryRouter>
     </SWRConfig>,
   );
 }
 
 function answerWith(status: number, body: unknown) {
-  vi.spyOn(globalThis, "fetch").mockImplementation(
-    async () => new Response(JSON.stringify(body), { status }),
-  );
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(
+      async () => new Response(JSON.stringify(body), { status }),
+    );
 }
 
 afterEach(() => {
@@ -70,6 +76,105 @@ describe("MovieList", () => {
     expect(items[0]).toHaveTextContent("Blu-ray");
     expect(items[1]).toHaveTextContent("Beetlejuice");
     expect(items[1]).toHaveTextContent("4K Ultra HD");
+  });
+
+  it("links from the empty collection to the new entry", async () => {
+    answerWith(200, []);
+    renderList();
+
+    const link = await screen.findByRole("link", {
+      name: "Neuen Eintrag anlegen",
+    });
+
+    expect(link).toHaveAttribute("href", "/");
+  });
+});
+
+describe("MovieList filters", () => {
+  const movies = [
+    { id: "movie-2", status: "collection", title: "Heat", format: "bluray" },
+    {
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+    },
+  ];
+
+  it("filters while typing and does not ask the backend again", async () => {
+    const fetchSpy = answerWith(200, movies);
+    renderList();
+    await screen.findAllByRole("listitem");
+
+    await userEvent.type(screen.getByLabelText("Suche"), "heat");
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("Heat");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("filters by format", async () => {
+    answerWith(200, movies);
+    renderList();
+    await screen.findAllByRole("listitem");
+
+    await userEvent.selectOptions(screen.getByLabelText("Format"), "uhd");
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("Beetlejuice");
+  });
+
+  it("shows how many of the movies the filters show", async () => {
+    answerWith(200, movies);
+    renderList();
+    await screen.findAllByRole("listitem");
+
+    expect(screen.getByText("2 von 2 Filmen")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Suche"), "heat");
+
+    expect(screen.getByText("1 von 2 Filmen")).toBeInTheDocument();
+  });
+
+  it("counts the active filters at the filter button and drops the count with the reset", async () => {
+    answerWith(200, movies);
+    renderList();
+    await screen.findAllByRole("listitem");
+
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Suche"), "heat");
+    await userEvent.selectOptions(screen.getByLabelText("Format"), "bluray");
+
+    expect(
+      screen.getByRole("button", { name: "Filter (2)" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter zurücksetzen" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+  });
+
+  it("says that nothing was found and brings all movies back with the reset", async () => {
+    answerWith(200, movies);
+    renderList();
+    await screen.findAllByRole("listitem");
+
+    await userEvent.type(screen.getByLabelText("Suche"), "zzz");
+
+    expect(screen.getByText("Keine Filme gefunden")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter zurücksetzen" }),
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByLabelText("Suche")).toHaveValue("");
   });
 });
 

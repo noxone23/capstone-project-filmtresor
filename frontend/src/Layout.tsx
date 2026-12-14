@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Route, Routes } from "react-router";
 import type { User } from "./api";
+import Collection from "./Collection";
 import Footer from "./Footer";
 import Header from "./Header";
 import Home from "./Home";
@@ -55,7 +56,7 @@ export default function Layout({ user, onLogout }: Props) {
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/sammlung" element={<Placeholder title="Sammlung" />} />
+          <Route path="/sammlung" element={<Collection />} />
           <Route path="/tagebuch" element={<Placeholder title="Tagebuch" />} />
           <Route
             path="/wunschliste"

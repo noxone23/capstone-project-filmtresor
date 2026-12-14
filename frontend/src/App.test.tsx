@@ -190,15 +190,12 @@ describe("App", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the movie form and the movie list when logged in", async () => {
+  it("shows the movie form when logged in", async () => {
     me = { status: 200, body: user };
     renderApp();
 
     expect(
       await screen.findByRole("heading", { name: "Film hinzufügen" }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText("Noch keine Filme in der Sammlung."),
     ).toBeInTheDocument();
   });
 
@@ -231,26 +228,25 @@ describe("App", () => {
     expect(footer.getByText("Impressum | Datenschutz")).toBeInTheDocument();
   });
 
-  it("shows a saved movie in the list without reloading the page", async () => {
+  it("shows a saved movie in the collection without reloading the page", async () => {
     me = { status: 200, body: user };
     renderApp();
-    await screen.findByText("Noch keine Filme in der Sammlung.");
+    await screen.findByRole("heading", { name: "Film hinzufügen" });
 
     await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
     await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await screen.findByText("Film gespeichert");
+    await userEvent.click(screen.getByRole("link", { name: "Sammlung" }));
 
     const item = await screen.findByRole("listitem");
     expect(item).toHaveTextContent("Beetlejuice");
     expect(item).toHaveTextContent("4K Ultra HD");
-    expect(
-      screen.queryByText("Noch keine Filme in der Sammlung."),
-    ).not.toBeInTheDocument();
   });
 });
 
 describe("routes", () => {
-  it("shows the movie form and the list on the home route", async () => {
+  it("shows only the movie form on the home route", async () => {
     me = { status: 200, body: user };
     renderApp("/");
 
@@ -258,12 +254,27 @@ describe("routes", () => {
       await screen.findByRole("heading", { name: "Film hinzufügen" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Meine Sammlung" }),
+      screen.queryByRole("heading", { name: "Meine Sammlung" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the collection and not the movie form on the sammlung route", async () => {
+    me = { status: 200, body: user };
+    movies = [{ id: "movie-1", status: "collection", title: "Beetlejuice" }];
+    renderApp("/sammlung");
+
+    expect(
+      await screen.findByRole("heading", { name: "Meine Sammlung" }),
     ).toBeInTheDocument();
+    expect(await screen.findByRole("listitem")).toHaveTextContent(
+      "Beetlejuice",
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Film hinzufügen" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([
-    ["/sammlung", "Sammlung"],
     ["/tagebuch", "Tagebuch"],
     ["/wunschliste", "Wunschliste"],
     ["/zufall", "Zufall"],

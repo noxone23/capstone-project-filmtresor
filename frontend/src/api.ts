@@ -37,6 +37,9 @@ export type Movie = {
   genres?: string[];
   crew?: Crew;
   cast?: string[];
+  // the backend sends these two from ticket 13 on, until then they are missing
+  watchLogs?: { date: string }[];
+  ratings?: { overall?: number };
 };
 
 // the form sends empty strings for fields the person left empty
@@ -88,6 +91,7 @@ export type TmdbHit = {
 
 // TMDB only sends the end of the poster path, the frontend adds the host and a small size
 export const POSTER_URL = "https://image.tmdb.org/t/p/w92";
+export const CARD_POSTER_URL = "https://image.tmdb.org/t/p/w342";
 
 // errors come back like at createMovie, the backend message is meant for the person
 export async function searchTmdb(query: string): Promise<TmdbHit[]> {
