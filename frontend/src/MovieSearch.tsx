@@ -45,7 +45,7 @@ export default function MovieSearch({ onSelect }: Props) {
   }, [query]);
 
   return (
-    <div>
+    <div className="movie-search">
       <label>
         Film bei TMDB suchen
         <input
@@ -55,6 +55,7 @@ export default function MovieSearch({ onSelect }: Props) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
+      <p className="hint">Nichts gefunden? Titel unten von Hand eintragen.</p>
       {error && <p role="alert">{error}</p>}
       <ul>
         {/* only the first five hits, so the form below does not move far down */}

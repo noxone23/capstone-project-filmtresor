@@ -6,11 +6,14 @@ export type User = {
 
 export class NotLoggedInError extends Error {}
 
-// 401 means "not logged in", everything else that is not ok means the backend has a problem
-export async function fetchMe(): Promise<User> {
-  const res = await fetch("/api/me");
+// one fetcher for all useSWR calls: 401 means "not logged in", other errors carry the message of the backend
+export async function fetcher<T = unknown>(url: string): Promise<T> {
+  const res = await fetch(url);
   if (res.status === 401) throw new NotLoggedInError();
-  if (!res.ok) throw new Error(`Backend answered with ${res.status}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `Backend answered with ${res.status}`);
+  }
   return res.json();
 }
 
@@ -53,12 +56,7 @@ export type NewMovie = {
 
 // SWR key and URL at once, so the form can reload the list after saving
 export const MOVIES_KEY = "/api/movies?status=collection";
-
-export async function fetchMovies(): Promise<Movie[]> {
-  const res = await fetch(MOVIES_KEY);
-  if (!res.ok) throw new Error(`Backend answered with ${res.status}`);
-  return res.json();
-}
+export const WISHLIST_KEY = "/api/movies?status=wishlist";
 
 // a rejected movie throws an Error with the message of the backend
 export async function createMovie(movie: NewMovie): Promise<Movie> {

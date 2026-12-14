@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useSWR from "swr";
-import { deleteMovie, fetchMovies, MOVIES_KEY } from "./api";
+import { deleteMovie, fetcher, MOVIES_KEY } from "./api";
 import type { Movie } from "./api";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 
@@ -19,7 +19,7 @@ export default function MovieList() {
     error,
     isLoading,
     mutate,
-  } = useSWR(MOVIES_KEY, fetchMovies);
+  } = useSWR<Movie[]>(MOVIES_KEY, fetcher);
   const [movieToDelete, setMovieToDelete] = useState<Movie | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);

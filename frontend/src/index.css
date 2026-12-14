@@ -1,8 +1,634 @@
+:root {
+  --text: #1b1f27;
+  --muted: #5b6472;
+  --border: #c9d1dc;
+  --surface: #f3f5f8;
+  --active: #dfe4ec;
+  --accent: #8fbcf0;
+  --sidebar-width: 220px;
+  --sidebar-width-collapsed: 68px;
+  --header-height: 64px;
+  --footer-height: 56px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: #fff;
+}
+
+h1,
+h2 {
+  margin: 0 0 12px;
+}
+
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--surface);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 [role="alert"] {
   color: #b00020;
+}
+
+/* forms: one column, every field under its label */
+main label {
+  display: block;
+  font-size: 0.9rem;
+}
+
+main input:not([type="checkbox"]),
+main select,
+main textarea {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+footer p {
+  margin: 0;
+}
+
+/* the legal links stand at the right edge, on a narrow window under the TMDB text */
+footer .footer-legal {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* narrow window: logo and legal links share the first row, the TMDB text takes the full width below */
+@media (max-width: 767px) {
+  footer {
+    gap: 8px 12px;
+    padding: 12px 16px;
+  }
+
+  footer img {
+    order: 1;
+  }
+
+  footer .footer-legal {
+    order: 2;
+  }
+
+  footer p:not(.footer-legal) {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* the hint text of a field disappears as soon as the field is clicked */
+main input:focus::placeholder,
+main textarea:focus::placeholder {
+  color: transparent;
+}
+
+/* the hits of the TMDB search float under the field like a dropdown */
+.movie-search {
+  position: relative;
+  max-width: 480px;
+}
+
+.movie-search .hint {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.movie-search ul {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.movie-search ul:empty {
+  display: none;
+}
+
+.movie-search li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 0;
+  text-align: left;
+}
+
+.movie-search li img {
+  width: 32px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+/* crew and cast: some air above, so it does not stick to the search hint */
+main details {
+  margin-top: 16px;
+}
+
+/* the screen without a logged in user */
+.screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen main {
+  flex: 1;
+  padding: 24px;
+}
+
+.screen h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* the login screen: a bar on top, a card in the middle, the legal lines under it */
+.screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-height);
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.screen main.login-card {
+  flex: none;
+  width: min(100% - 32px, 420px);
+  margin: auto auto 0;
+  padding: 32px 28px;
+  border: 1px solid var(--text);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 6px 6px 0 var(--active);
+}
+
+.login-card h1 {
+  justify-content: center;
+  font-size: 2rem;
+}
+
+.login-card h1 svg {
+  width: 40px;
+  height: 40px;
+}
+
+.login-tagline {
+  margin: 0 0 24px;
+}
+
+.login-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #dcebfb;
+}
+
+.login-button:hover {
+  background: var(--accent);
+}
+
+.login-hint {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.login-legal {
+  margin: 16px auto auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.login-legal p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.login-legal svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the counters: in the sidebar below, on a narrow window in the header */
+.counters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user img {
+  border-radius: 50%;
+}
+
+/* wide window: a click on avatar and name opens a small menu with the logout */
+.user-menu {
+  position: relative;
+}
+
+.user-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.user-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.user-menu summary:hover,
+.user-menu[open] summary {
+  background: var(--surface);
+}
+
+.user-menu img {
+  border-radius: 50%;
+}
+
+.user-menu button {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 160px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+/* wide window: header over the full width, below it the sidebar on the left, content and footer on the right */
+.layout.wide {
+  --side: var(--sidebar-width);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--side) 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header"
+    "side main"
+    "side footer";
+}
+
+.layout.wide.collapsed {
+  --side: var(--sidebar-width-collapsed);
+}
+
+.layout.wide header {
+  grid-area: header;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 0 0;
+  border-bottom: 1px solid var(--text);
+}
+
+/* logo and name: as wide as the sidebar below, only the logo is left when it is collapsed */
+.layout.wide .brand {
+  width: var(--side);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-right: 1px solid var(--text);
+}
+
+.layout.wide .brand svg {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+.layout.wide header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.layout.wide main {
+  grid-area: main;
+  min-width: 0;
+  max-width: 900px;
+  padding: 24px;
+}
+
+.layout.wide footer {
+  grid-area: footer;
+  height: var(--footer-height);
+  padding-block: 0;
+}
+
+.sidebar {
+  grid-area: side;
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100vh - var(--header-height));
+  width: var(--side);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 0;
+  border-right: 1px solid var(--text);
+  background: #fff;
+}
+
+/* the round button on the edge of the sidebar */
+.sidebar > button {
+  position: absolute;
+  top: 16px;
+  right: -14px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.sidebar > button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 40px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar nav a:hover {
+  background: var(--surface);
+}
+
+.sidebar nav a.active {
+  background: var(--active);
+  font-weight: 600;
+}
+
+.sidebar nav a svg {
+  flex-shrink: 0;
+}
+
+/* divider above "Optionen", drawn as a pseudo-element so the rounded link stays clean */
+.sidebar nav a[href="/optionen"] {
+  position: relative;
+  margin-top: 9px;
+}
+
+.sidebar nav a[href="/optionen"]::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar.collapsed nav a {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* expanded: icon and text side by side, collapsed: the icon above the bare number */
+.sidebar .counters span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar.collapsed .counters span {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar .counters svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* as high as the footer and edge to edge, so both lines run at the same height */
+.sidebar .counters {
+  align-items: center;
+  justify-content: center;
+  height: var(--footer-height);
+  margin: auto -12px 0;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+/* narrow window: header on top, bottom bar, content in between */
+.layout.narrow {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 76px;
+}
+
+.layout.narrow header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--text);
+}
+
+.layout.narrow header h1 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* title and counter side by side: "FilmTresor | 19 Filme" */
+.layout.narrow header .counters {
+  margin-right: auto;
+  padding-left: 12px;
+  border-left: 1px solid currentColor;
+}
+
+/* the header only shows "FilmTresor | 8 Filme", the icon belongs to the sidebar */
+.layout.narrow header .counters svg {
+  display: none;
+}
+
+/* no room for the name: the avatar stays, its alt text carries the name */
+.layout.narrow header .user span {
+  display: none;
+}
+
+.layout.narrow main {
+  flex: 1;
+  padding: 16px;
+}
+
+.bottom-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--text);
+  background: #fff;
+}
+
+.bottom-bar a,
+.bottom-bar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 0.7rem;
+  text-decoration: none;
+}
+
+.bottom-bar a.active,
+.bottom-bar button[aria-expanded="true"] {
+  background: var(--active);
+}
+
+/* the menu slides up above the bar, the page behind it is dimmed */
+.more-menu {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  width: min(240px, calc(100% - 16px));
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--text);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 15%);
+}
+
+.bottom-bar .more-menu a,
+.bottom-bar .more-menu button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px;
+  font-size: 1rem;
+}
+
+/* a line sets the logout apart from the pages */
+.bottom-bar .more-menu button {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 10px 10px;
+}
+
+.layout.narrow:has(.more-menu)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 40%);
 }
