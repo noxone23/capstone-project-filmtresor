@@ -104,4 +104,19 @@ describe("MovieSearch", () => {
       "TMDB ist gerade nicht erreichbar.",
     );
   });
+
+  it("shows the hint to type the title by hand only when a search found nothing", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json([]),
+    );
+    render(<MovieSearch onSelect={() => {}} />);
+    expect(screen.queryByText(/Nichts gefunden/)).not.toBeInTheDocument();
+
+    await userEvent.type(
+      screen.getByLabelText("Film bei TMDB suchen"),
+      "qqzzxxyy",
+    );
+
+    expect(await screen.findByText(/Nichts gefunden/)).toBeInTheDocument();
+  });
 });
