@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ function renderForm() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -161,6 +162,7 @@ describe("MovieForm", () => {
     await userEvent.type(screen.getByLabelText("Titel"), "Hard Boiled");
     await userEvent.type(screen.getByLabelText("Jahr"), "1992");
     await userEvent.type(screen.getByLabelText("Genre"), "Action, Thriller, ");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "bluray");
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
 
     expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
@@ -211,6 +213,7 @@ describe("MovieForm", () => {
     await userEvent.clear(screen.getByLabelText("Regie"));
     await userEvent.type(screen.getByLabelText("Regie"), "R. Scott");
     await userEvent.type(screen.getByLabelText("Kamera"), "Derek Vanlint");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "dvd");
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
 
     expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
@@ -283,13 +286,88 @@ describe("MovieForm", () => {
     renderForm();
 
     await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
     await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
 
-    expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Speichert …" })).toBeDisabled();
 
     finish(new Response(JSON.stringify({ id: "movie-1" }), { status: 201 }));
 
     expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Speichern" })).toBeEnabled();
+    // the form is empty again, so the button is locked, but it no longer says "Speichert …"
+    expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  });
+
+  it("keeps the save button disabled until there is a title and a medium", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json([]),
+    );
+    renderForm();
+    const button = screen.getByRole("button", { name: "Speichern" });
+    expect(button).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "   ");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
+    // spaces alone are no title
+    expect(button).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
+    expect(button).toBeEnabled();
+
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "");
+    expect(button).toBeDisabled();
+  });
+
+  it("tells why the save button is locked until there is a title and a medium", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json([]),
+    );
+    renderForm();
+    const hint = "Zum Speichern bitte Titel und Medium angeben.";
+    expect(screen.getByText(hint)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
+    expect(screen.getByText(hint)).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("hides the success message again after three seconds", async () => {
+    // shouldAdvanceTime lets userEvent and the requests run on a fake clock that still ticks
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) =>
+      init?.method === "POST"
+        ? new Response(JSON.stringify({ id: "movie-1" }), { status: 201 })
+        : Response.json([]),
+    );
+    renderForm();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(2900));
+    expect(screen.getByText("Film gespeichert")).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(screen.queryByText("Film gespeichert")).not.toBeInTheDocument();
+  });
+
+  it("puts the focus back into the TMDB search field after saving", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) =>
+      init?.method === "POST"
+        ? new Response(JSON.stringify({ id: "movie-1" }), { status: 201 })
+        : Response.json([]),
+    );
+    renderForm();
+
+    await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice");
+    await userEvent.selectOptions(screen.getByLabelText("Medium"), "uhd");
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
+    expect(screen.getByLabelText("Film bei TMDB suchen")).toHaveFocus();
   });
 });
