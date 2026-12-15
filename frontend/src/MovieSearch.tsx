@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { POSTER_URL, searchTmdb, type TmdbHit } from "./api";
 
 type Props = {
   onSelect: (tmdbId: number) => void;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
-export default function MovieSearch({ onSelect }: Props) {
+export default function MovieSearch({ onSelect, inputRef }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<TmdbHit[]>([]);
   const [error, setError] = useState("");
@@ -54,6 +55,7 @@ export default function MovieSearch({ onSelect }: Props) {
         Film bei TMDB suchen
         <input
           type="search"
+          ref={inputRef}
           value={query}
           placeholder="z. B. Alien"
           maxLength={100}
@@ -61,7 +63,9 @@ export default function MovieSearch({ onSelect }: Props) {
         />
       </label>
       {notFound && (
-        <p className="hint">Nichts gefunden? Titel unten von Hand eintragen.</p>
+        <p role="status" className="hint">
+          Nichts gefunden? Titel unten von Hand eintragen.
+        </p>
       )}
       {error && <p role="alert">{error}</p>}
       <ul>

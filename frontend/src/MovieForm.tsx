@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import {
   createMovie,
@@ -76,12 +76,22 @@ export default function MovieForm() {
   const [year, setYear] = useState("");
   // the genres are one text with commas, like the cast
   const [genres, setGenres] = useState("");
+  // the search field belongs to MovieSearch, the form only needs it to put the focus back after saving
+  const searchRef = useRef<HTMLInputElement>(null);
   const { mutate } = useSWRConfig();
   // same key as the list, so there is only one request and one cache
   const { data: movies } = useSWR<Movie[]>(MOVIES_KEY, fetcher);
+  // the success message goes away by itself, the cleanup stops the timer if the form is left earlier
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(timer);
+  }, [saved]);
   // without the check for tmdb, movies that have no tmdbId would count as equal to "no movie chosen"
   const isDuplicate =
     tmdb !== null && movies?.some((movie) => movie.tmdbId === tmdb.tmdbId);
+  // title and medium are required, the button stays locked and the hint shows until both are there
+  const missing = !title.trim() || !format;
   // a click on a hit loads the details and fills the title, the rest is kept for saving
   const handleSelect = async (tmdbId: number) => {
     setError("");
@@ -120,6 +130,7 @@ export default function MovieForm() {
       setPackaging("");
       setTmdb(null);
       setSaved(true);
+      searchRef.current?.focus();
       await mutate(MOVIES_KEY);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unbekannter Fehler.");
@@ -131,7 +142,7 @@ export default function MovieForm() {
   return (
     <>
       <h2>Film hinzufügen</h2>
-      <MovieSearch onSelect={handleSelect} />
+      <MovieSearch onSelect={handleSelect} inputRef={searchRef} />
       <form onSubmit={handleSubmit}>
         {tmdb && <TmdbSummary movie={tmdb} />}
         {isDuplicate && (
@@ -214,11 +225,20 @@ export default function MovieForm() {
           }
           onCastChange={setCast}
         />
+        <button
+          type="submit"
+          className="save-button"
+          disabled={saving || missing}
+        >
+          {saving ? "Speichert …" : "Speichern"}
+        </button>
         {error && <p role="alert">{error}</p>}
         {saved && <p role="status">Film gespeichert</p>}
-        <button type="submit" className="save-button" disabled={saving}>
-          Speichern
-        </button>
+        {missing && !saving && !saved && (
+          <p className="save-hint">
+            Zum Speichern bitte Titel und Medium angeben.
+          </p>
+        )}
       </form>
     </>
   );
