@@ -9,6 +9,7 @@ export default function MovieSearch({ onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<TmdbHit[]>([]);
   const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
   // the hit is handed over, the field is emptied, and with it the list of hits is gone
   const handleClick = (tmdbId: number) => {
     setQuery("");
@@ -20,6 +21,7 @@ export default function MovieSearch({ onSelect }: Props) {
     const text = query.trim();
     if (!text) {
       setHits([]);
+      setNotFound(false);
       setError("");
       return;
     }
@@ -30,11 +32,13 @@ export default function MovieSearch({ onSelect }: Props) {
         .then((found) => {
           if (outdated) return;
           setHits(found);
+          setNotFound(found.length === 0);
           setError("");
         })
         .catch((err: Error) => {
           if (outdated) return;
           setHits([]);
+          setNotFound(false);
           setError(err.message);
         });
     }, 400);
@@ -51,11 +55,14 @@ export default function MovieSearch({ onSelect }: Props) {
         <input
           type="search"
           value={query}
+          placeholder="z. B. Alien"
           maxLength={100}
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <p className="hint">Nichts gefunden? Titel unten von Hand eintragen.</p>
+      {notFound && (
+        <p className="hint">Nichts gefunden? Titel unten von Hand eintragen.</p>
+      )}
       {error && <p role="alert">{error}</p>}
       <ul>
         {/* only the first five hits, so the form below does not move far down */}

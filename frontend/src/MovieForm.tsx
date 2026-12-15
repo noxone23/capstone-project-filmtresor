@@ -134,6 +134,78 @@ export default function MovieForm() {
       <MovieSearch onSelect={handleSelect} />
       <form onSubmit={handleSubmit}>
         {tmdb && <TmdbSummary movie={tmdb} />}
+        {isDuplicate && (
+          <p role="status">Dieser Film ist schon in deiner Sammlung.</p>
+        )}
+        <div className="form-grid">
+          <p>
+            <label>
+              <span className="required">Titel</span>{" "}
+              <input
+                value={title}
+                placeholder="Batman"
+                aria-required="true"
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Jahr{" "}
+              <input
+                type="number"
+                placeholder="1989"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Genre{" "}
+              <input
+                value={genres}
+                placeholder="Action, Thriller"
+                onChange={(e) => setGenres(e.target.value)}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              <span className="required">Medium</span>{" "}
+              <select
+                aria-required="true"
+                value={format}
+                onChange={(e) => setFormat(e.target.value)}
+              >
+                <option value="">Bitte wählen</option>
+                <option value="dvd">DVD</option>
+                <option value="bluray">Blu-ray</option>
+                <option value="uhd">4K Ultra HD</option>
+                <option value="vhs">VHS</option>
+                <option value="digital">Digital</option>
+                <option value="other">Anderes</option>
+              </select>
+            </label>
+          </p>
+          <p>
+            <label>
+              Verpackung (Edition){" "}
+              <select
+                value={packaging}
+                onChange={(e) => setPackaging(e.target.value)}
+              >
+                <option value="">keine Angabe</option>
+                <option value="standard">Standard</option>
+                <option value="steelbook">Steelbook</option>
+                <option value="mediabook">Mediabook</option>
+                <option value="slipcase">Schuber</option>
+                <option value="collectors">Collector's Edition</option>
+                <option value="other">Andere</option>
+              </select>
+            </label>
+          </p>
+        </div>
         <CrewFields
           crew={crew}
           cast={cast}
@@ -142,69 +214,9 @@ export default function MovieForm() {
           }
           onCastChange={setCast}
         />
-        {isDuplicate && (
-          <p role="status">Dieser Film ist schon in deiner Sammlung.</p>
-        )}
-        <p>
-          <label>
-            Titel{" "}
-            <input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-        </p>
-        <p>
-          <label>
-            Jahr{" "}
-            <input
-              type="number"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-            />
-          </label>
-        </p>
-        <p>
-          <label>
-            Genre{" "}
-            <input
-              value={genres}
-              placeholder="Action, Thriller"
-              onChange={(e) => setGenres(e.target.value)}
-            />
-          </label>
-        </p>
-        <p>
-          <label>
-            Medium{" "}
-            <select value={format} onChange={(e) => setFormat(e.target.value)}>
-              <option value="">Bitte wählen</option>
-              <option value="dvd">DVD</option>
-              <option value="bluray">Blu-ray</option>
-              <option value="uhd">4K Ultra HD</option>
-              <option value="vhs">VHS</option>
-              <option value="digital">Digital</option>
-              <option value="other">Anderes</option>
-            </select>
-          </label>
-        </p>
-        <p>
-          <label>
-            Verpackung (Edition){" "}
-            <select
-              value={packaging}
-              onChange={(e) => setPackaging(e.target.value)}
-            >
-              <option value="">keine Angabe</option>
-              <option value="standard">Standard</option>
-              <option value="steelbook">Steelbook</option>
-              <option value="mediabook">Mediabook</option>
-              <option value="slipcase">Schuber</option>
-              <option value="collectors">Collector's Edition</option>
-              <option value="other">Andere</option>
-            </select>
-          </label>
-        </p>
         {error && <p role="alert">{error}</p>}
         {saved && <p role="status">Film gespeichert</p>}
-        <button type="submit" disabled={saving}>
+        <button type="submit" className="save-button" disabled={saving}>
           Speichern
         </button>
       </form>
