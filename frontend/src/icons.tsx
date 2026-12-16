@@ -78,6 +78,7 @@ const SHAPES = {
       <path d="m20 20-4.5-4.5" />
     </>
   ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof SHAPES;

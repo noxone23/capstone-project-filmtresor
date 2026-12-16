@@ -1,10 +1,10 @@
 import { CARD_POSTER_URL } from "./api";
 import type { Movie } from "./api";
 import { isSeen, ratingOf } from "./collectionFilter";
-import Icon from "./icons";
 import { FORMAT_LABELS, PACKAGING_LABELS } from "./labels";
+import PosterPlaceholder from "./PosterPlaceholder";
 
-type Props = { movie: Movie; onDelete: (movie: Movie) => void };
+type Props = { movie: Movie; onOpen: (movie: Movie) => void };
 
 // "4K Ultra HD • Steelbook", or only one of the two, or nothing
 function badgeText(movie: Movie) {
@@ -22,7 +22,7 @@ function ratingText(movie: Movie) {
   return `${String(rating).replace(".", ",")}/10`;
 }
 
-export default function MovieCard({ movie, onDelete }: Props) {
+export default function MovieCard({ movie, onOpen }: Props) {
   const badge = badgeText(movie);
   return (
     <li className="movie-card">
@@ -33,23 +33,22 @@ export default function MovieCard({ movie, onDelete }: Props) {
           alt={`Poster von ${movie.title}`}
         />
       ) : (
-        <div className="poster-placeholder" aria-hidden="true" />
+        <PosterPlaceholder title={movie.title} />
       )}
-      <h3 title={movie.title}>{movie.title}</h3>
+      <h3 title={movie.title}>
+        <button type="button" onClick={() => onOpen(movie)}>
+          {movie.title}
+        </button>
+      </h3>
       {movie.crew?.director && (
         <p title={movie.crew.director}>Regie: {movie.crew.director}</p>
       )}
       {movie.releaseYear !== undefined && <p>Jahr: {movie.releaseYear}</p>}
       {badge && <p className="badge">{badge}</p>}
       <div className="card-footer">
-        <p>{ratingText(movie)}</p>
-        <button
-          className="icon-button"
-          aria-label="Löschen"
-          onClick={() => onDelete(movie)}
-        >
-          <Icon name="trash" />
-        </button>
+        <p className={isSeen(movie) ? undefined : "badge"}>
+          {ratingText(movie)}
+        </p>
       </div>
     </li>
   );

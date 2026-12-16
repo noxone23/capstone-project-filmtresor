@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Filters } from "./collectionFilter";
 import Icon from "./icons";
 import { FORMAT_LABELS, PACKAGING_LABELS } from "./labels";
@@ -31,6 +31,7 @@ export default function CollectionFilters({
     onChange({ ...filters, [key]: value });
   // on a phone the four filters are closed until the button is pressed
   const [open, setOpen] = useState(false);
+  const filtersId = useId();
   // search, format, packaging and status count as active filters, the sort order does not
   const activeCount = [
     filters.search.trim() !== "",
@@ -39,7 +40,7 @@ export default function CollectionFilters({
     filters.status !== "all",
   ].filter(Boolean).length;
   return (
-    <div className={open ? "filters open" : "filters"}>
+    <div id={filtersId} className={open ? "filters open" : "filters"}>
       <div className="search-field">
         <Icon name="search" />
         <input
@@ -54,6 +55,7 @@ export default function CollectionFilters({
         type="button"
         className="filter-toggle"
         aria-expanded={open}
+        aria-controls={filtersId}
         onClick={() => setOpen(!open)}
       >
         Filter{activeCount > 0 && ` (${activeCount})`}

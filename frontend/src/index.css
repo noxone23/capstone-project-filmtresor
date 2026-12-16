@@ -706,6 +706,8 @@ main .filters select {
 }
 
 .movie-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -714,28 +716,51 @@ main .filters select {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
 }
 
 /* only for devices with a mouse, a touch screen has no hovering */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .movie-card:hover {
-    transform: translateY(-2px);
     box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
+  }
+
+  /* the poster grows a little inside the card, the card edge cuts it off, so the grid does not move */
+  .movie-card:hover img,
+  .movie-card:hover .poster-placeholder {
+    transform: scale(1.05);
   }
 }
 
 /* the poster fills the card edge to edge and fades out into the card at the bottom */
 .movie-card img,
 .movie-card .poster-placeholder {
+  position: relative;
+  z-index: -1;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   background: var(--active);
   filter: saturate(1.25) contrast(1.05);
   mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  transition: transform 0.3s ease;
+}
+
+/* a movie without a poster gets a colored area with the first letters of its title, the color comes from the title */
+.movie-card .poster-placeholder,
+.movie-details .poster-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    160deg,
+    hsl(var(--hue) 45% 38%),
+    hsl(var(--hue) 50% 18%)
+  );
+  color: #fff;
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 /* the texts have their own side margin, because the poster uses the whole width */
@@ -745,14 +770,44 @@ main .filters select {
 
 /* a long title takes one line and ends with ... */
 .movie-card h3 {
-  position: relative;
   display: -webkit-box;
-  margin: -14px 0 0;
+  margin: -20px 0 0;
   overflow: hidden;
   font-size: 1rem;
   overflow-wrap: anywhere;
   -webkit-line-clamp: 1;
+  line-clamp: 1;
   -webkit-box-orient: vertical;
+}
+
+/* the title is a button for keyboard and screen reader, but looks like text and keeps to one line */
+.movie-card h3 button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* its invisible surface covers the whole card, so a click anywhere opens the details */
+.movie-card h3 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* the focus frame goes around the whole card instead of only around the title */
+.movie-card h3 button:focus-visible {
+  outline: none;
+}
+
+.movie-card:has(h3 button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* every line of the card stays one line, so all cards of a row are equally high */
@@ -780,7 +835,12 @@ main .filters select {
   color: var(--text);
 }
 
-/* a thin line separates rating and delete button from the details above */
+/* "Ungesehen" is a badge in the footer, which has its own side margin */
+.movie-card .card-footer .badge {
+  margin: 0;
+}
+
+/* a thin line separates the rating from the details above */
 .movie-card .card-footer {
   display: flex;
   align-items: center;
@@ -794,32 +854,284 @@ main .filters select {
   max-width: none;
 }
 
-/* delete is a small icon button in the corner of the card */
-.movie-card .icon-button {
-  display: flex;
-  padding: 6px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.movie-card .icon-button:hover {
-  color: #b00020;
-}
-
-/* the confirmation floats above the page, so it does not make the page longer */
-[role="dialog"] {
+/* the confirmation floats above the page and above the detail modal, so it does not make the page longer */
+.confirm-dialog {
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 20;
+  z-index: 40;
   width: min(90vw, 360px);
   padding: 16px;
+  text-align: center;
   transform: translate(-50%, -50%);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
+}
+
+/* the dialog is focused by code when it opens, the frame around it is not needed */
+.confirm-dialog:focus {
+  outline: none;
+}
+
+/* inside the detail modal the question sits in the middle of the modal, not of the screen, so it belongs to the movie */
+.movie-details {
+  position: relative;
+}
+
+.movie-details .confirm-dialog {
+  position: absolute;
+}
+
+/* both buttons are quiet text like "Löschen" in the detail modal: delete in red, cancel in black, no frame */
+.confirm-dialog button {
+  margin-inline: 4px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+}
+
+.confirm-dialog button:first-of-type {
+  color: #b00020;
+}
+
+.confirm-dialog button:first-of-type:hover {
+  background: #fdecea;
+}
+
+.confirm-dialog button:last-of-type {
+  color: var(--text);
+}
+
+/* a locked delete button (while it deletes) keeps the gray of the general rule */
+.confirm-dialog button:disabled {
+  background: transparent;
+  color: var(--muted);
+}
+
+/* detail modal: a grey background over the page, the window scrolls on its own,
+   the window hangs at a fixed distance from the top, so it only grows downwards when the cast opens */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 40%);
+}
+
+.modal {
+  position: relative;
+  overscroll-behavior: contain;
+  width: min(100%, 640px);
+  max-height: 100%;
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.modal h2 {
+  margin: 0 40px 12px 0;
+}
+
+/* the dialog is focused by code when it opens, the frame around it is not needed */
+.modal:focus {
+  outline: none;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* the cross is smaller than the icon default, so there is room around it in the circle */
+.modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* with a poster, the title floats at its right, so both stand side by side like in the wireframe */
+@media (min-width: 601px) {
+  .modal:has(.movie-details img) h2,
+  .modal:has(.movie-details .poster-placeholder) h2 {
+    float: right;
+    width: calc(100% - min(160px, 40%) - 57px);
+    margin-bottom: 4px;
+  }
+}
+
+/* the poster floats at the left, the details flow around it, the placeholder has the same size */
+.movie-details img,
+.movie-details .poster-placeholder {
+  float: left;
+  width: 160px;
+  max-width: 40%;
+  margin: 0 16px 8px 0;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+}
+
+.movie-details .poster-placeholder {
+  aspect-ratio: 2 / 3;
+}
+
+.movie-details p {
+  margin: 0 0 8px;
+}
+
+/* badges and genres run on like one row and break the line only at the end */
+.movie-details p:has(> .badge),
+.movie-details p:has(> .genres) {
+  display: inline;
+}
+
+.movie-details .badge {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* the genres are quiet text with dots between them, no tags */
+.movie-details .genres {
+  display: inline-block;
+  margin: 0 0 6px 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* flow-root keeps the whole list in one column beside the poster, instead of letting single rows slip under it */
+.movie-details dl {
+  display: flow-root;
+  margin: 0 0 8px;
+}
+
+.movie-details dl > div {
+  display: flex;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.movie-details dt {
+  flex: none;
+  min-width: 90px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.movie-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "+ 6 weitere" under the cast looks like a link and opens or closes the rest of the names */
+.movie-details .cast-toggle {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.9rem;
+  color: #1d4ed8;
+}
+
+.movie-details .cast-toggle:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.movie-details .cast-toggle::after {
+  content: " ▾";
+}
+
+.movie-details .cast-toggle[aria-expanded="true"]::after {
+  content: " ▴";
+}
+
+/* delete is a quiet red text with a bin, it starts below the poster and stands at the right edge */
+.movie-details > .delete-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  clear: both;
+  margin: 20px 0 0 auto;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  color: #b00020;
+}
+
+.movie-details > .delete-button:hover {
+  background: #fdecea;
+}
+
+.movie-details > .delete-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* a phone shows the modal over the full screen, the content scrolls */
+@media (max-width: 600px) {
+  .modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .modal {
+    width: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* a long title should not take more than two lines */
+  .modal h2 {
+    font-size: 1.25rem;
+  }
+
+  /* the year stands right under the title, above the poster, and takes no room in the flow */
+  .modal:has(.movie-details > .year) h2 {
+    margin-bottom: 0;
+  }
+
+  .movie-details:has(> .year) {
+    position: relative;
+    padding-top: 28px;
+  }
+
+  .movie-details > .year {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    color: var(--muted);
+  }
+
+  /* beside the poster there is too little room for the crew, so the list starts below it */
+  .movie-details dl {
+    clear: both;
+  }
 }
 
 /* medium window: search on top, the four filters in the next row, the reset button under them */
@@ -852,6 +1164,7 @@ main .filters select {
   top: var(--header-height);
   z-index: 4;
   padding-block: 12px;
+  margin-bottom: 0;
   background: #fff;
 }
 
@@ -860,6 +1173,12 @@ main .filters select {
   margin: 0 0 12px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* the count, or the hint of an empty collection, takes the focus after a movie was deleted, the frame around it is not needed */
+.result-count:focus,
+.empty-state:focus {
+  outline: none;
 }
 
 /* the button that opens the filters is only needed on a phone */
@@ -901,11 +1220,6 @@ main .filters select {
     padding-inline: 8px;
     font-size: 0.9rem;
     white-space: nowrap;
-  }
-
-  /* a finger needs a bigger target than a mouse */
-  .movie-card .icon-button {
-    padding: 10px;
   }
 
   .filters .filter-toggle::after {

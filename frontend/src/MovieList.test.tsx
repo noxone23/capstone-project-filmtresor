@@ -178,7 +178,7 @@ describe("MovieList filters", () => {
   });
 });
 
-describe("MovieList deleting", () => {
+describe("MovieList detail modal", () => {
   const movies = [
     { id: "movie-2", status: "collection", title: "Heat", format: "bluray" },
     {
@@ -186,48 +186,120 @@ describe("MovieList deleting", () => {
       status: "collection",
       title: "Beetlejuice",
       format: "uhd",
+      releaseYear: 1988,
+      crew: { director: "Tim Burton" },
     },
   ];
 
-  // GET answers the list, DELETE answers with the given status
-  function answerDeleteWith(status: number, body?: unknown) {
+  // GET answers the list, DELETE answers with the given status,
+  // the list after a delete can arrive later, like over a slow connection
+  function answerDeleteWith(status: number, body?: unknown, listDelay = 0) {
     let list = movies;
+    let deleted = false;
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async (_input, init) => {
         if (init?.method === "DELETE") {
+          deleted = true;
           if (status === 204) list = list.filter((m) => m.id !== "movie-1");
           return new Response(body ? JSON.stringify(body) : null, { status });
+        }
+        if (deleted && listDelay) {
+          await new Promise((resolve) => setTimeout(resolve, listDelay));
         }
         return new Response(JSON.stringify(list), { status: 200 });
       });
     return fetchSpy;
   }
 
+  // the title of the card is the button that opens the modal
+  async function openBeetlejuice() {
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Beetlejuice" }),
+    );
+    return screen.getByRole("dialog", { name: "Beetlejuice" });
+  }
+
+  it("opens the details of the movie with a click on its card", async () => {
+    answerDeleteWith(204);
+    renderList();
+
+    const modal = await openBeetlejuice();
+
+    expect(
+      within(modal).getByRole("heading", { level: 2, name: "Beetlejuice" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText("1988")).toBeInTheDocument();
+    expect(within(modal).getByText("Tim Burton")).toBeInTheDocument();
+  });
+
+  it("closes the details with Esc and keeps the list", async () => {
+    answerDeleteWith(204);
+    renderList();
+    await openBeetlejuice();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("closes only the confirmation with Esc, a second Esc closes the details", async () => {
+    answerDeleteWith(204);
+    renderList();
+    const modal = await openBeetlejuice();
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Film löschen" }),
+    ).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("dialog", { name: "Film löschen" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Beetlejuice" }),
+    ).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("asks for confirmation with the title before anything is deleted", async () => {
     const fetchSpy = answerDeleteWith(204);
     renderList();
+    const modal = await openBeetlejuice();
 
-    const buttons = await screen.findAllByRole("button", { name: "Löschen" });
-    await userEvent.click(buttons[1]);
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
 
-    expect(screen.getByRole("dialog")).toHaveTextContent("Beetlejuice");
+    expect(
+      screen.getByRole("dialog", { name: "Film löschen" }),
+    ).toHaveTextContent("Beetlejuice");
     expect(fetchSpy).not.toHaveBeenCalledWith(
       "/api/movies/movie-1",
       expect.anything(),
     );
   });
 
-  it("deletes the movie after the confirmation and removes it from the list", async () => {
+  it("deletes the movie after the confirmation, closes the modal and removes it from the list", async () => {
     const fetchSpy = answerDeleteWith(204);
     renderList();
+    const modal = await openBeetlejuice();
 
-    const buttons = await screen.findAllByRole("button", { name: "Löschen" });
-    await userEvent.click(buttons[1]);
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Löschen",
-      }),
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Film löschen" })).getByRole(
+        "button",
+        { name: "Löschen" },
+      ),
     );
 
     expect(fetchSpy).toHaveBeenCalledWith("/api/movies/movie-1", {
@@ -236,19 +308,94 @@ describe("MovieList deleting", () => {
     await waitFor(() =>
       expect(screen.queryByText(/Beetlejuice/)).not.toBeInTheDocument(),
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText(/Heat/)).toBeInTheDocument();
+  });
+
+  it("puts the focus on the movie count after deleting, because the card that opened the details is gone", async () => {
+    answerDeleteWith(204, undefined, 100);
+    renderList();
+    const modal = await openBeetlejuice();
+
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Film löschen" })).getByRole(
+        "button",
+        { name: "Löschen" },
+      ),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("1 von 1 Filmen")).toHaveFocus(),
+    );
+  });
+
+  it("puts the focus on the empty hint after the last movie was deleted, because there is no movie count", async () => {
+    let deleted = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      if (init?.method === "DELETE") {
+        deleted = true;
+        return new Response(null, { status: 204 });
+      }
+      const list = deleted ? [] : movies.filter((m) => m.id === "movie-1");
+      return new Response(JSON.stringify(list), { status: 200 });
+    });
+    renderList();
+    const modal = await openBeetlejuice();
+
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Film löschen" })).getByRole(
+        "button",
+        { name: "Löschen" },
+      ),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("Noch keine Filme in der Sammlung."),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("keeps the focus inside the question with Tab and Shift+Tab while it is open", async () => {
+    answerDeleteWith(204);
+    renderList();
+    const modal = await openBeetlejuice();
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    const question = screen.getByRole("dialog", { name: "Film löschen" });
+    const remove = within(question).getByRole("button", { name: "Löschen" });
+    const cancel = within(question).getByRole("button", { name: "Abbrechen" });
+
+    await userEvent.tab();
+    expect(remove).toHaveFocus();
+    await userEvent.tab();
+    expect(cancel).toHaveFocus();
+    await userEvent.tab();
+    expect(remove).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(cancel).toHaveFocus();
   });
 
   it("keeps the movie and shows the message when deleting fails", async () => {
     answerDeleteWith(404, { error: "Film nicht gefunden." });
     renderList();
+    const modal = await openBeetlejuice();
 
-    const buttons = await screen.findAllByRole("button", { name: "Löschen" });
-    await userEvent.click(buttons[1]);
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Löschen",
-      }),
+      within(modal).getByRole("button", { name: "Löschen" }),
+    );
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Film löschen" })).getByRole(
+        "button",
+        { name: "Löschen" },
+      ),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
