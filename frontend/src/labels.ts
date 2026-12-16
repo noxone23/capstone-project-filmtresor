@@ -16,6 +16,15 @@ export const PACKAGING_LABELS: Record<string, string> = {
   other: "Andere",
 };
 
+// shorter names for the small badge on the card, the details window keeps the full names above
+export const FORMAT_SHORT_LABELS: Record<string, string> = {
+  uhd: "4K",
+};
+
+export const PACKAGING_SHORT_LABELS: Record<string, string> = {
+  collectors: "Collector's",
+};
+
 // key and label of the five crew texts, in the order of the wireframe
 export const CREW_FIELDS = [
   { key: "director", label: "Regie" },

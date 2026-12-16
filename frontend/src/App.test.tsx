@@ -241,7 +241,7 @@ describe("App", () => {
 
     const item = await screen.findByRole("listitem");
     expect(item).toHaveTextContent("Beetlejuice");
-    expect(item).toHaveTextContent("4K Ultra HD");
+    expect(item).toHaveTextContent("4K");
   });
 });
 

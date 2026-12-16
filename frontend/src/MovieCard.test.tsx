@@ -15,13 +15,13 @@ function renderCard(movie: Movie, onOpen = vi.fn()) {
 }
 
 describe("MovieCard", () => {
-  it("shows poster, title, year, director, the badge and that the movie is unseen", () => {
+  it("shows poster, title, year and director in one line and the short badge on the poster", () => {
     renderCard({
       id: "movie-1",
       status: "collection",
       title: "Beetlejuice",
       format: "uhd",
-      packaging: "steelbook",
+      packaging: "collectors",
       releaseYear: 1988,
       posterPath: "/beetlejuice.jpg",
       crew: { director: "Tim Burton" },
@@ -32,10 +32,49 @@ describe("MovieCard", () => {
     ).toHaveAttribute("src", expect.stringContaining("/beetlejuice.jpg"));
     const card = screen.getByRole("listitem");
     expect(card).toHaveTextContent("Beetlejuice");
-    expect(card).toHaveTextContent("1988");
-    expect(card).toHaveTextContent("Regie: Tim Burton");
-    expect(card).toHaveTextContent("4K Ultra HD • Steelbook");
-    expect(card).toHaveTextContent("Ungesehen");
+    expect(card).toHaveTextContent("1988 • Tim Burton");
+    expect(card).not.toHaveTextContent("Regie:");
+    expect(card).not.toHaveTextContent("Jahr:");
+    expect(screen.getByText("4K • Collector's")).toBeInTheDocument();
+  });
+
+  it("keeps the full names of format and packaging in the title of the badge", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      packaging: "collectors",
+    });
+
+    expect(screen.getByText("4K • Collector's")).toHaveAttribute(
+      "title",
+      "4K Ultra HD • Collector's Edition",
+    );
+  });
+
+  it("uses the normal name when a format or packaging has no short name", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "bluray",
+      packaging: "steelbook",
+    });
+
+    expect(screen.getByText("Blu-ray • Steelbook")).toBeInTheDocument();
+  });
+
+  it("shows only the year or only the director without a stray separator", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      releaseYear: 1988,
+    });
+
+    expect(screen.getByText("1988")).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).not.toHaveTextContent("•");
   });
 
   it("shows the rating instead of Ungesehen when the movie was seen and rated", () => {
@@ -52,12 +91,32 @@ describe("MovieCard", () => {
     expect(card).not.toHaveTextContent("Ungesehen");
   });
 
+  it("says Nicht bewertet for a seen movie without a rating", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      watchLogs: [{ date: "2026-02-03" }],
+    });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent("Nicht bewertet");
+  });
+
+  it("marks an unseen movie on the poster and shows no rating line for it", () => {
+    renderCard({ id: "movie-1", status: "collection", title: "Alien" });
+
+    const pill = screen.getByText("Ungesehen");
+    expect(pill.closest(".poster-wrap")).not.toBeNull();
+    expect(screen.getByRole("listitem")).not.toHaveTextContent(
+      "Nicht bewertet",
+    );
+  });
+
   it("never shows undefined for a movie with only the required fields", () => {
     renderCard({ id: "movie-1", status: "collection", title: "Alien" });
 
     const card = screen.getByRole("listitem");
     expect(card).toHaveTextContent("Alien");
-    expect(card).toHaveTextContent("Ungesehen");
     expect(card).not.toHaveTextContent("undefined");
     expect(card).not.toHaveTextContent("Regie");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
