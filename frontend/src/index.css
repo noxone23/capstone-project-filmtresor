@@ -329,11 +329,26 @@ main details {
   right: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 160px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+}
+
+/* the logout only turns red when the pointer is on it */
+.user-menu button:hover {
+  background: #fdecea;
+  color: #b00020;
+}
+
+/* small gray arrow behind the name, it shows that a menu opens here */
+.user-menu summary svg:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
 }
 
 /* wide window: header over the full width, below it the sidebar on the left, content and footer on the right */

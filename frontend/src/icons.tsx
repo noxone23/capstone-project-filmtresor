@@ -42,6 +42,7 @@ const SHAPES = {
     </>
   ),
   logout: <path d="M10 4H5v16h5M16 8l4 4-4 4M20 12H9" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
   reel: (
     <>
       <circle cx="12" cy="12" r="9" />

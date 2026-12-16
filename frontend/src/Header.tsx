@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { User } from "./api";
 import Counters from "./Counters";
 import Icon from "./icons";
@@ -23,6 +24,27 @@ export default function Header({
       height={32}
     />
   );
+  const menuRef = useRef<HTMLDetailsElement>(null);
+
+  // while the menu is open, Esc and a click beside it close it
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    };
+    const closeOnClickOutside = (e: MouseEvent) => {
+      if (!menu.contains(e.target as Node)) menu.open = false;
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("click", closeOnClickOutside);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("click", closeOnClickOutside);
+    };
+  }, [isDesktop]);
   return (
     <header>
       <div className="brand">
@@ -33,10 +55,11 @@ export default function Header({
       </div>
       {!isDesktop && <Counters />}
       {isDesktop ? (
-        <details className="user-menu">
+        <details ref={menuRef} className="user-menu">
           <summary>
             {avatar}
             <span>{user.name}</span>
+            <Icon name="chevron" />
           </summary>
           <button onClick={onLogout}>
             <Icon name="logout" />
