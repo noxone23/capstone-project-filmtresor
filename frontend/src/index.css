@@ -725,12 +725,12 @@ main .filters select {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 0 0 10px;
+  gap: 2px;
+  padding: 0 0 12px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface);
+  background: #fff;
   transition: box-shadow 0.2s ease;
 }
 
@@ -740,24 +740,28 @@ main .filters select {
     box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
   }
 
-  /* the poster grows a little inside the card, the card edge cuts it off, so the grid does not move */
+  /* the poster grows a little inside its frame, the frame cuts it off, so the grid does not move */
   .movie-card:hover img,
   .movie-card:hover .poster-placeholder {
     transform: scale(1.05);
   }
 }
 
-/* the poster fills the card edge to edge and fades out into the card at the bottom */
+/* the frame cuts the poster off and carries the two badges on top of it */
+.poster-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+/* the poster fills the frame edge to edge, the bottom edge is hard */
 .movie-card img,
 .movie-card .poster-placeholder {
-  position: relative;
-  z-index: -1;
+  display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   background: var(--active);
   filter: saturate(1.25) contrast(1.05);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
   transition: transform 0.3s ease;
 }
 
@@ -778,15 +782,54 @@ main .filters select {
   letter-spacing: 0.05em;
 }
 
+/* format and packaging on the left, "Ungesehen" on the right */
+.pills {
+  position: absolute;
+  inset: 8px 8px auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* a dark glass, so the text can be read on a light poster as well */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 6px;
+  background: rgb(20 20 20 / 60%);
+  backdrop-filter: blur(4px);
+  color: #fff;
+}
+
+.pill-unseen {
+  flex: none;
+  margin-left: auto;
+}
+
+/* the eye is only for the phone, a wide window has room for the word */
+.pill-unseen svg {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
 /* the texts have their own side margin, because the poster uses the whole width */
-.movie-card > :not(img):not(.poster-placeholder):not(.badge):not(.card-footer) {
+.movie-card > h3,
+.movie-card > p {
   padding-inline: 12px;
 }
 
 /* a long title takes one line and ends with ... */
 .movie-card h3 {
   display: -webkit-box;
-  margin: -20px 0 0;
+  margin: 10px 0 0;
   overflow: hidden;
   font-size: 1rem;
   overflow-wrap: anywhere;
@@ -835,35 +878,6 @@ main .filters select {
   white-space: nowrap;
 }
 
-.movie-card .badge {
-  align-self: flex-start;
-  max-width: calc(100% - 24px);
-  margin: 0 12px 6px;
-  padding: 2px 8px;
-  overflow: hidden;
-  font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--text);
-}
-
-/* "Ungesehen" is a badge in the footer, which has its own side margin */
-.movie-card .card-footer .badge {
-  margin: 0;
-}
-
-/* a thin line separates the rating from the details above */
-.movie-card .card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: auto 12px 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
 /* the grid may use the whole width, the 900 px limit is meant for the form */
 .layout.wide main:has(.movie-grid) {
   max-width: none;
@@ -1203,6 +1217,19 @@ main .filters select {
 
 /* on a phone there are always two cards next to each other */
 @media (max-width: 767px) {
+  /* on the narrow card the eye replaces the word, the word stays for screen readers */
+  .pill-unseen svg {
+    display: block;
+  }
+
+  .pill-unseen span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .movie-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

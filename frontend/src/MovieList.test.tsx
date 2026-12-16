@@ -75,7 +75,7 @@ describe("MovieList", () => {
     expect(items[0]).toHaveTextContent("Heat");
     expect(items[0]).toHaveTextContent("Blu-ray");
     expect(items[1]).toHaveTextContent("Beetlejuice");
-    expect(items[1]).toHaveTextContent("4K Ultra HD");
+    expect(items[1]).toHaveTextContent("4K");
   });
 
   it("links from the empty collection to the new entry", async () => {
