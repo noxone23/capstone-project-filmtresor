@@ -1,12 +1,33 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import Icon from "./icons";
 import { BAR_ITEMS, MORE_ITEMS } from "./navItems";
 
 export default function MobileNav({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+
+  // while the menu is open, Esc and a click beside the bar close it
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      moreRef.current?.focus();
+    };
+    const closeOnClickOutside = (e: MouseEvent) => {
+      if (!navRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("click", closeOnClickOutside);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("click", closeOnClickOutside);
+    };
+  }, [open]);
   return (
-    <nav aria-label="Hauptnavigation" className="bottom-bar">
+    <nav ref={navRef} aria-label="Hauptnavigation" className="bottom-bar">
       {BAR_ITEMS.map((item) => (
         <NavLink
           key={item.to}
@@ -18,7 +39,7 @@ export default function MobileNav({ onLogout }: { onLogout: () => void }) {
           <span>{item.label}</span>
         </NavLink>
       ))}
-      <button onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button ref={moreRef} onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name="more" />
         <span>Mehr</span>
       </button>

@@ -1,13 +1,5 @@
 import type { Crew } from "./api";
-
-// key and label of the five crew texts, in the order of the wireframe
-const CREW_FIELDS = [
-  { key: "director", label: "Regie" },
-  { key: "cinematography", label: "Kamera" },
-  { key: "writer", label: "Drehbuch" },
-  { key: "editor", label: "Schnitt" },
-  { key: "productionDesign", label: "Szenenbild" },
-] as const;
+import { CREW_FIELDS } from "./labels";
 
 type Props = {
   crew: Crew;

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import useSWR from "swr";
-import { deleteMovie, fetcher, MOVIES_KEY } from "./api";
+import { fetcher, MOVIES_KEY } from "./api";
 import type { Movie } from "./api";
 import CollectionFilters from "./CollectionFilters";
 import {
@@ -9,8 +9,9 @@ import {
   filterAndSort,
   type Filters,
 } from "./collectionFilter";
-import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
+import Modal from "./Modal";
 import MovieCard from "./MovieCard";
+import MovieDetails from "./MovieDetails";
 
 export default function MovieList() {
   const {
@@ -19,9 +20,9 @@ export default function MovieList() {
     isLoading,
     mutate,
   } = useSWR<Movie[]>(MOVIES_KEY, fetcher);
-  const [movieToDelete, setMovieToDelete] = useState<Movie | null>(null);
-  const [deleteError, setDeleteError] = useState("");
-  const [deleting, setDeleting] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const emptyRef = useRef<HTMLParagraphElement>(null);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   // the cards build up one after the other only until this timer has run out
   const [intro, setIntro] = useState(true);
@@ -32,25 +33,14 @@ export default function MovieList() {
     return () => clearTimeout(timer);
   }, [loaded]);
 
-  const askToDelete = (movie: Movie) => {
-    setDeleteError("");
-    setMovieToDelete(movie);
-  };
+  const openMovie = movies?.find((movie) => movie.id === openId);
 
-  const confirmDelete = async () => {
-    if (!movieToDelete) return;
-    setDeleting(true);
-    try {
-      await deleteMovie(movieToDelete.id);
-      setMovieToDelete(null);
-      await mutate();
-    } catch (err) {
-      setDeleteError(
-        err instanceof Error ? err.message : "Unbekannter Fehler.",
-      );
-    } finally {
-      setDeleting(false);
-    }
+  const openDetails = (movie: Movie) => setOpenId(movie.id);
+
+  const handleDeleted = async () => {
+    setOpenId(null);
+    await mutate();
+    (countRef.current ?? emptyRef.current)?.focus();
   };
 
   if (isLoading) return <p>Lädt …</p>;
@@ -59,7 +49,7 @@ export default function MovieList() {
   }
   if (!movies || movies.length === 0) {
     return (
-      <p>
+      <p ref={emptyRef} tabIndex={-1} className="empty-state">
         Noch keine Filme in der Sammlung.{" "}
         <Link to="/">Neuen Eintrag anlegen</Link>
       </p>
@@ -73,7 +63,7 @@ export default function MovieList() {
         onChange={setFilters}
         onReset={() => setFilters(DEFAULT_FILTERS)}
       />
-      <p className="result-count">
+      <p ref={countRef} tabIndex={-1} className="result-count">
         {shown.length} von {movies.length} Filmen
       </p>
       {shown.length === 0 ? (
@@ -81,18 +71,14 @@ export default function MovieList() {
       ) : (
         <ul className={intro ? "movie-grid intro" : "movie-grid"}>
           {shown.map((movie) => (
-            <MovieCard key={movie.id} movie={movie} onDelete={askToDelete} />
+            <MovieCard key={movie.id} movie={movie} onOpen={openDetails} />
           ))}
         </ul>
       )}
-      {movieToDelete && (
-        <ConfirmDeleteDialog
-          title={movieToDelete.title}
-          error={deleteError}
-          deleting={deleting}
-          onConfirm={confirmDelete}
-          onCancel={() => setMovieToDelete(null)}
-        />
+      {openMovie && (
+        <Modal title={openMovie.title} onClose={() => setOpenId(null)}>
+          <MovieDetails movie={openMovie} onDeleted={handleDeleted} />
+        </Modal>
       )}
     </>
   );

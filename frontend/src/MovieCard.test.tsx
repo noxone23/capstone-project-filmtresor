@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import type { Movie } from "./api";
 import MovieCard from "./MovieCard";
 
-function renderCard(movie: Movie, onDelete = vi.fn()) {
+function renderCard(movie: Movie, onOpen = vi.fn()) {
   // a card is a list item, so it needs a list around it
   render(
     <ul>
-      <MovieCard movie={movie} onDelete={onDelete} />
+      <MovieCard movie={movie} onOpen={onOpen} />
     </ul>,
   );
-  return onDelete;
+  return onOpen;
 }
 
 describe("MovieCard", () => {
@@ -63,16 +63,38 @@ describe("MovieCard", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("tells the list which movie should be deleted", async () => {
+  it("shows a placeholder instead of a poster when the movie has none", () => {
+    renderCard({ id: "movie-1", status: "collection", title: "Alien" });
+
+    expect(document.querySelector(".poster-placeholder")).toHaveTextContent(
+      "A",
+    );
+  });
+
+  it("shows no placeholder when the movie has a poster", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Alien",
+      posterPath: "/alien.jpg",
+    });
+
+    expect(document.querySelector(".poster-placeholder")).toBeNull();
+  });
+
+  it("tells the list which movie should be opened and has no delete button", async () => {
     const movie: Movie = {
       id: "movie-1",
       status: "collection",
       title: "Alien",
     };
-    const onDelete = renderCard(movie);
+    const onOpen = renderCard(movie);
 
-    await userEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Alien" }));
 
-    expect(onDelete).toHaveBeenCalledWith(movie);
+    expect(onOpen).toHaveBeenCalledWith(movie);
+    expect(
+      screen.queryByRole("button", { name: /Löschen/ }),
+    ).not.toBeInTheDocument();
   });
 });
