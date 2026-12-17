@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Movie } from "./api";
 import MovieForm from "./MovieForm";
 
 function renderForm() {
@@ -369,5 +370,237 @@ describe("MovieForm", () => {
 
     expect(await screen.findByText("Film gespeichert")).toBeInTheDocument();
     expect(screen.getByLabelText("Film bei TMDB suchen")).toHaveFocus();
+  });
+});
+
+describe("MovieForm when editing", () => {
+  const beetlejuice: Movie = {
+    id: "movie-1",
+    status: "collection",
+    title: "Beetlejuice",
+    format: "uhd",
+    packaging: "steelbook",
+    tmdbId: 4011,
+    releaseYear: 1988,
+    posterPath: "/beetlejuice.jpg",
+    genres: ["Fantasy", "Komödie"],
+    crew: { director: "Tim Burton" },
+    cast: ["Michael Keaton", "Winona Ryder"],
+  };
+
+  function renderEditForm() {
+    const onSaved = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <MovieForm movie={beetlejuice} onSaved={onSaved} onCancel={onCancel} />
+      </SWRConfig>,
+    );
+    return { onSaved, onCancel };
+  }
+
+  // PUT answers with the movie, everything else (the list) with an empty list
+  function answerPut(status = 200, body: unknown = beetlejuice) {
+    return vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (_url, init) =>
+        init?.method === "PUT"
+          ? Response.json(body, { status })
+          : Response.json([]),
+      );
+  }
+
+  it("starts with the values of the movie and has no heading for a new movie", async () => {
+    answerPut();
+    renderEditForm();
+
+    expect(
+      screen.queryByRole("heading", { name: "Film hinzufügen" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Titel")).toHaveValue("Beetlejuice");
+    expect(screen.getByLabelText("Jahr")).toHaveValue(1988);
+    expect(screen.getByLabelText("Genre")).toHaveValue("Fantasy, Komödie");
+    expect(screen.getByLabelText("Medium")).toHaveValue("uhd");
+    expect(screen.getByLabelText(/Verpackung/)).toHaveValue("steelbook");
+
+    await userEvent.click(screen.getByText("Crew & Besetzung"));
+
+    expect(screen.getByLabelText("Regie")).toHaveValue("Tim Burton");
+    expect(screen.getByLabelText("Besetzung")).toHaveValue(
+      "Michael Keaton, Winona Ryder",
+    );
+  });
+
+  it("sends the changed movie with PUT, keeps the TMDB data and calls onSaved", async () => {
+    const fetchSpy = answerPut();
+    const { onSaved } = renderEditForm();
+
+    await userEvent.clear(screen.getByLabelText("Titel"));
+    await userEvent.type(screen.getByLabelText("Titel"), "Beetlejuice 2");
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    const put = fetchSpy.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(put?.[0]).toBe("/api/movies/movie-1");
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({
+      status: "collection",
+      title: "Beetlejuice 2",
+      format: "uhd",
+      packaging: "steelbook",
+      tmdbId: 4011,
+      posterPath: "/beetlejuice.jpg",
+      releaseYear: 1988,
+      genres: ["Fantasy", "Komödie"],
+      crew: { director: "Tim Burton" },
+      cast: ["Michael Keaton", "Winona Ryder"],
+    });
+  });
+
+  it("leaves out the fields the person cleared, so the backend can remove them", async () => {
+    const fetchSpy = answerPut();
+    const { onSaved } = renderEditForm();
+
+    await userEvent.clear(screen.getByLabelText("Jahr"));
+    await userEvent.clear(screen.getByLabelText("Genre"));
+    await userEvent.selectOptions(screen.getByLabelText(/Verpackung/), "");
+    await userEvent.click(screen.getByText("Crew & Besetzung"));
+    await userEvent.clear(screen.getByLabelText("Regie"));
+    await userEvent.clear(screen.getByLabelText("Besetzung"));
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    const put = fetchSpy.mock.calls.find(([, init]) => init?.method === "PUT");
+    const sent = JSON.parse(String(put?.[1]?.body));
+    expect(sent).not.toHaveProperty("releaseYear");
+    expect(sent).not.toHaveProperty("genres");
+    expect(sent).not.toHaveProperty("crew");
+    expect(sent).not.toHaveProperty("cast");
+    expect(sent.packaging).toBe("");
+    // what was not touched is still sent
+    expect(sent.tmdbId).toBe(4011);
+  });
+
+  it("shows the message of the backend and does not call onSaved when the change is rejected", async () => {
+    answerPut(400, { error: "Der Titel ist zu lang." });
+    const { onSaved } = renderEditForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Der Titel ist zu lang.",
+    );
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("calls onCancel and sends nothing when the person cancels", async () => {
+    const fetchSpy = answerPut();
+    const { onCancel, onSaved } = renderEditForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(fetchSpy.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(
+      false,
+    );
+  });
+
+  it("takes the poster of a new TMDB hit but keeps the texts of the person", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.startsWith("/api/tmdb/search")) {
+          return Response.json([{ tmdbId: 348, title: "Alien" }]);
+        }
+        if (url === "/api/tmdb/movie/348") {
+          return Response.json({
+            tmdbId: 348,
+            title: "Alien",
+            posterPath: "/alien.jpg",
+            releaseYear: 1979,
+            genres: ["Horror"],
+            crew: { director: "Ridley Scott" },
+            cast: ["Sigourney Weaver"],
+          });
+        }
+        if (init?.method === "PUT") return Response.json(beetlejuice);
+        // the list already holds this movie with the same TMDB id: no duplicate hint when editing
+        return Response.json([{ ...beetlejuice, tmdbId: 348 }]);
+      });
+    renderEditForm();
+
+    await userEvent.type(
+      screen.getByLabelText("Film bei TMDB suchen"),
+      "alien",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Alien/ }));
+
+    expect(await screen.findByAltText("Poster von Alien")).toBeInTheDocument();
+    expect(screen.getByLabelText("Titel")).toHaveValue("Beetlejuice");
+    expect(screen.getByLabelText("Jahr")).toHaveValue(1988);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    const put = await vi.waitFor(() => {
+      const call = fetchSpy.mock.calls.find(
+        ([, init]) => init?.method === "PUT",
+      );
+      expect(call).toBeDefined();
+      return call;
+    });
+    const sent = JSON.parse(String(put?.[1]?.body));
+    expect(sent.tmdbId).toBe(348);
+    expect(sent.posterPath).toBe("/alien.jpg");
+    expect(sent.title).toBe("Beetlejuice");
+    expect(sent.releaseYear).toBe(1988);
+    expect(sent.crew).toEqual({ director: "Tim Burton" });
+  });
+
+  it("keeps the old poster when the chosen TMDB hit has no poster", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.startsWith("/api/tmdb/search")) {
+          return Response.json([{ tmdbId: 348, title: "Alien" }]);
+        }
+        if (url === "/api/tmdb/movie/348") {
+          return Response.json({
+            tmdbId: 348,
+            title: "Alien",
+            genres: [],
+            crew: {},
+            cast: [],
+          });
+        }
+        if (init?.method === "PUT") return Response.json(beetlejuice);
+        return Response.json([]);
+      });
+    renderEditForm();
+
+    await userEvent.type(
+      screen.getByLabelText("Film bei TMDB suchen"),
+      "alien",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Alien/ }));
+    await vi.waitFor(() =>
+      expect(fetchSpy.mock.calls.map(([url]) => String(url))).toContain(
+        "/api/tmdb/movie/348",
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+
+    const put = await vi.waitFor(() => {
+      const call = fetchSpy.mock.calls.find(
+        ([, init]) => init?.method === "PUT",
+      );
+      expect(call).toBeDefined();
+      return call;
+    });
+    const sent = JSON.parse(String(put?.[1]?.body));
+    expect(sent.tmdbId).toBe(348);
+    expect(sent.posterPath).toBe("/beetlejuice.jpg");
   });
 });

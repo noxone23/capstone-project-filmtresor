@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetcher, getTmdbMovie, NotLoggedInError } from "./api";
+import { fetcher, getTmdbMovie, NotLoggedInError, updateMovie } from "./api";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -48,4 +48,40 @@ describe("getTmdbMovie", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("updateMovie", () => {
+  const changes = {
+    status: "collection" as const,
+    title: "Beetlejuice",
+    format: "uhd",
+    packaging: "",
+  };
+
+  it("sends the movie with PUT to its own address and returns the updated movie", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () =>
+        Response.json({ id: "movie-1", ...changes }),
+      );
+
+    const movie = await updateMovie("movie-1", changes);
+
+    expect(fetchSpy).toHaveBeenCalledWith("/api/movies/movie-1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    });
+    expect(movie.id).toBe("movie-1");
+  });
+
+  it("throws the message of the backend when the movie is rejected", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ error: "Bitte einen Titel angeben." }, { status: 400 }),
+    );
+
+    await expect(updateMovie("movie-1", changes)).rejects.toThrow(
+      "Bitte einen Titel angeben.",
+    );
+  });
 });

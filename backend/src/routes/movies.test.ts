@@ -223,6 +223,128 @@ describe("GET /api/movies", () => {
   });
 });
 
+describe("PUT /api/movies/:id", () => {
+  const movieId = "64b7f0c2a1b2c3d4e5f60718";
+  const body = { status: "collection", title: "Beetlejuice", format: "uhd" };
+
+  it("updates an own movie and responds 200 with the new movie in the API shape", async () => {
+    loginAs("user-1");
+    vi.spyOn(MovieModel, "findOneAndUpdate").mockResolvedValue({
+      _id: movieId,
+      __v: 1,
+      owner: "user-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      packaging: "steelbook",
+    } as never);
+
+    const res = await request(createApp())
+      .put(`/api/movies/${movieId}`)
+      .send({ ...body, packaging: "steelbook" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      id: movieId,
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      packaging: "steelbook",
+    });
+  });
+
+  it("only looks for the own movies and ignores owner and unknown fields in the body", async () => {
+    loginAs("user-1");
+    const update = vi
+      .spyOn(MovieModel, "findOneAndUpdate")
+      .mockResolvedValue({ _id: movieId, ...body } as never);
+
+    await request(createApp())
+      .put(`/api/movies/${movieId}`)
+      .send({ ...body, owner: "someone-else", isAdmin: true });
+
+    const [filter, changes] = update.mock.calls[0] as unknown as [
+      Record<string, unknown>,
+      { $set: Record<string, unknown> },
+    ];
+    expect(filter).toEqual({ _id: movieId, owner: "user-1" });
+    expect(changes.$set).toEqual(body);
+    expect(Object.keys(changes.$set)).not.toContain("owner");
+    expect(Object.keys(changes.$set)).not.toContain("isAdmin");
+  });
+
+  it("removes the fields that are no longer sent, because PUT replaces everything", async () => {
+    loginAs("user-1");
+    const update = vi
+      .spyOn(MovieModel, "findOneAndUpdate")
+      .mockResolvedValue({ _id: movieId, ...body } as never);
+
+    await request(createApp()).put(`/api/movies/${movieId}`).send(body);
+
+    const [, changes] = update.mock.calls[0] as unknown as [
+      unknown,
+      { $set: Record<string, unknown>; $unset: Record<string, unknown> },
+    ];
+    expect(Object.keys(changes.$set).sort()).toEqual([
+      "format",
+      "status",
+      "title",
+    ]);
+    expect(Object.keys(changes.$unset).sort()).toEqual([
+      "cast",
+      "crew",
+      "genres",
+      "packaging",
+      "posterPath",
+      "releaseYear",
+      "tmdbId",
+    ]);
+  });
+
+  it("responds 400 with an error and changes nothing for invalid input", async () => {
+    loginAs("user-1");
+    const update = vi.spyOn(MovieModel, "findOneAndUpdate");
+
+    const res = await request(createApp())
+      .put(`/api/movies/${movieId}`)
+      .send({ status: "collection", title: "   ", format: "uhd" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("error");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("responds 404 for an unknown movie or one of someone else", async () => {
+    loginAs("user-1");
+    vi.spyOn(MovieModel, "findOneAndUpdate").mockResolvedValue(null as never);
+
+    const res = await request(createApp())
+      .put(`/api/movies/${movieId}`)
+      .send(body);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: "Film nicht gefunden." });
+  });
+
+  it("responds 404 for an invalid id without asking the database", async () => {
+    loginAs("user-1");
+    const update = vi.spyOn(MovieModel, "findOneAndUpdate");
+
+    const res = await request(createApp()).put("/api/movies/abc").send(body);
+
+    expect(res.status).toBe(404);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("responds 401 without a login", async () => {
+    const res = await request(createApp())
+      .put(`/api/movies/${movieId}`)
+      .send(body);
+
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("DELETE /api/movies/:id", () => {
   // a valid id has 24 hex characters, like the ones MongoDB creates
   const movieId = "64b7f0c2a1b2c3d4e5f60718";

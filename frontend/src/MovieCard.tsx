@@ -1,4 +1,3 @@
-import { CARD_POSTER_URL } from "./api";
 import type { Movie } from "./api";
 import { isSeen, ratingOf } from "./collectionFilter";
 import {
@@ -8,7 +7,7 @@ import {
   PACKAGING_SHORT_LABELS,
 } from "./labels";
 import Icon from "./icons";
-import PosterPlaceholder from "./PosterPlaceholder";
+import MoviePoster from "./MoviePoster";
 
 type Props = { movie: Movie; onOpen: (movie: Movie) => void };
 
@@ -43,15 +42,7 @@ export default function MovieCard({ movie, onOpen }: Props) {
   return (
     <li className="movie-card">
       <div className="poster-wrap">
-        {movie.posterPath ? (
-          <img
-            loading="lazy"
-            src={`${CARD_POSTER_URL}${movie.posterPath}`}
-            alt={`Poster von ${movie.title}`}
-          />
-        ) : (
-          <PosterPlaceholder title={movie.title} />
-        )}
+        <MoviePoster movie={movie} />
         <div className="pills">
           {badge && (
             <span className="pill" title={badgeText(movie, false)}>

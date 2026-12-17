@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Movie } from "./api";
@@ -155,5 +155,23 @@ describe("MovieCard", () => {
     expect(
       screen.queryByRole("button", { name: /Löschen/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("MovieCard with a broken poster", () => {
+  it("shows the placeholder when the poster cannot be loaded", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Alien",
+      posterPath: "/gone.jpg",
+    });
+
+    fireEvent.error(screen.getByRole("img", { name: "Poster von Alien" }));
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(document.querySelector(".poster-placeholder")).toHaveTextContent(
+      "A",
+    );
   });
 });
