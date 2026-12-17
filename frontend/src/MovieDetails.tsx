@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { CARD_POSTER_URL, deleteMovie } from "./api";
+import { deleteMovie } from "./api";
 import type { Movie } from "./api";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 import Icon from "./icons";
 import { CREW_FIELDS, FORMAT_LABELS, PACKAGING_LABELS } from "./labels";
-import PosterPlaceholder from "./PosterPlaceholder";
+import MoviePoster from "./MoviePoster";
 
-type Props = { movie: Movie; onDeleted: () => void };
+type Props = { movie: Movie; onDeleted: () => void; onEdit: () => void };
 
 // the cast is cut after this many names, the rest opens with a button
 const CAST_SHOWN = 4;
 
 // content of the detail modal, missing details are left out
-export default function MovieDetails({ movie, onDeleted }: Props) {
+export default function MovieDetails({ movie, onDeleted, onEdit }: Props) {
   const [askingToDelete, setAskingToDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -40,14 +40,7 @@ export default function MovieDetails({ movie, onDeleted }: Props) {
 
   return (
     <div className="movie-details">
-      {movie.posterPath ? (
-        <img
-          src={`${CARD_POSTER_URL}${movie.posterPath}`}
-          alt={`Poster von ${movie.title}`}
-        />
-      ) : (
-        <PosterPlaceholder title={movie.title} />
-      )}
+      <MoviePoster movie={movie} />
       {movie.releaseYear !== undefined && (
         <p className="year">{movie.releaseYear}</p>
       )}
@@ -98,17 +91,22 @@ export default function MovieDetails({ movie, onDeleted }: Props) {
           )}
         </dl>
       )}
-      <button
-        type="button"
-        className="delete-button"
-        onClick={() => {
-          setDeleteError("");
-          setAskingToDelete(true);
-        }}
-      >
-        <Icon name="trash" />
-        Löschen
-      </button>
+      <div className="detail-actions">
+        <button
+          type="button"
+          className="delete-button"
+          onClick={() => {
+            setDeleteError("");
+            setAskingToDelete(true);
+          }}
+        >
+          <Icon name="trash" />
+          Löschen
+        </button>
+        <button type="button" className="edit-button" onClick={onEdit}>
+          Bearbeiten
+        </button>
+      </div>
       {askingToDelete && (
         <ConfirmDeleteDialog
           title={movie.title}

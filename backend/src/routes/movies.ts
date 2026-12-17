@@ -41,6 +41,42 @@ moviesRouter.post("/", async (req, res) => {
   res.status(201).json(toMovie(movie));
 });
 
+moviesRouter.put("/:id", async (req, res) => {
+  const { id } = req.params;
+  // an invalid id is answered like an unknown one
+  if (!mongoose.isValidObjectId(id)) {
+    res.status(404).json({ error: "Film nicht gefunden." });
+    return;
+  }
+
+  const result = validateMovie(req.body);
+  if ("error" in result) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+
+  // PUT replaces everything: fields with a value are set, all other fields are removed
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, ""> = {};
+  for (const [key, value] of Object.entries(result.data)) {
+    if (value === undefined) $unset[key] = "";
+    else $set[key] = value;
+  }
+
+  // only a movie of the logged-in user can be changed
+  const movie = await MovieModel.findOneAndUpdate(
+    { _id: id, owner: res.locals.user.id },
+    { $set, $unset },
+    { new: true, runValidators: true },
+  );
+  if (!movie) {
+    res.status(404).json({ error: "Film nicht gefunden." });
+    return;
+  }
+
+  res.json(toMovie(movie));
+});
+
 moviesRouter.delete("/:id", async (req, res) => {
   const { id } = req.params;
   // an invalid id is answered like an unknown one, so nobody can tell the difference

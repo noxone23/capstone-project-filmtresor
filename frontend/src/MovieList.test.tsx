@@ -5,11 +5,17 @@ import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MovieList from "./MovieList";
 
-function renderList() {
+function renderList(refreshInterval?: number) {
   // a fresh SWR cache per test, so results do not leak between tests
   // the empty collection links to the new entry, so the list needs a router
   return render(
-    <SWRConfig value={{ provider: () => new Map() }}>
+    <SWRConfig
+      value={{
+        provider: () => new Map(),
+        refreshInterval,
+        dedupingInterval: refreshInterval === undefined ? undefined : 0,
+      }}
+    >
       <MemoryRouter>
         <MovieList />
       </MemoryRouter>
@@ -23,6 +29,14 @@ function answerWith(status: number, body: unknown) {
     .mockImplementation(
       async () => new Response(JSON.stringify(body), { status }),
     );
+}
+
+// the title of the card is the button that opens the modal
+async function openBeetlejuice() {
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Beetlejuice" }),
+  );
+  return screen.getByRole("dialog", { name: "Beetlejuice" });
 }
 
 afterEach(() => {
@@ -212,14 +226,6 @@ describe("MovieList detail modal", () => {
     return fetchSpy;
   }
 
-  // the title of the card is the button that opens the modal
-  async function openBeetlejuice() {
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Beetlejuice" }),
-    );
-    return screen.getByRole("dialog", { name: "Beetlejuice" });
-  }
-
   it("opens the details of the movie with a click on its card", async () => {
     answerDeleteWith(204);
     renderList();
@@ -403,6 +409,163 @@ describe("MovieList detail modal", () => {
     );
     expect(
       within(screen.getByRole("list")).getByText(/Beetlejuice/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("MovieList editing", () => {
+  const movies = [
+    { id: "movie-2", status: "collection", title: "Heat", format: "bluray" },
+    {
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "uhd",
+      releaseYear: 1988,
+    },
+  ];
+
+  // GET answers the list, PUT changes the movie in it, like the backend does
+  function answerPutWith(status = 200, body?: unknown) {
+    let list = movies;
+    return vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (_input, init) => {
+        if (init?.method !== "PUT") return Response.json(list);
+        if (status !== 200) return Response.json(body, { status });
+        const changed = { id: "movie-1", ...JSON.parse(String(init.body)) };
+        list = list.map((m) => (m.id === "movie-1" ? changed : m));
+        return Response.json(changed);
+      });
+  }
+
+  async function startEditing() {
+    const modal = await openBeetlejuice();
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Bearbeiten" }),
+    );
+    return screen.getByRole("dialog", { name: "Eintrag bearbeiten" });
+  }
+
+  it("shows the form with the values of the movie and keeps the focus inside the modal", async () => {
+    answerPutWith();
+    renderList();
+
+    const modal = await startEditing();
+
+    expect(within(modal).getByLabelText("Titel")).toHaveValue("Beetlejuice");
+    expect(within(modal).getByLabelText("Jahr")).toHaveValue(1988);
+    expect(within(modal).getByLabelText("Medium")).toHaveValue("uhd");
+    // the Edit button is gone, so the focus must not fall back to the page behind
+    expect(modal).toHaveFocus();
+  });
+
+  it("saves the change, shows the details with the new title and updates the card without a reload", async () => {
+    const fetchSpy = answerPutWith();
+    renderList();
+    const modal = await startEditing();
+
+    await userEvent.clear(within(modal).getByLabelText("Titel"));
+    await userEvent.type(
+      within(modal).getByLabelText("Titel"),
+      "Beetlejuice 2",
+    );
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Speichern" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Beetlejuice 2" }),
+    ).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/movies/movie-1",
+      expect.objectContaining({ method: "PUT" }),
+    );
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("list")).getByText(/Beetlejuice 2/),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Heat/)).toBeInTheDocument();
+  });
+
+  it("goes back to the details and sends nothing when the person cancels", async () => {
+    const fetchSpy = answerPutWith();
+    renderList();
+    const modal = await startEditing();
+
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Abbrechen" }),
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Beetlejuice" }),
+    ).toBeInTheDocument();
+    expect(fetchSpy.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(
+      false,
+    );
+  });
+
+  it("stays in the form and shows the message when the backend rejects the change", async () => {
+    answerPutWith(400, { error: "Der Titel ist zu lang." });
+    renderList();
+    const modal = await startEditing();
+
+    await userEvent.click(
+      within(modal).getByRole("button", { name: "Speichern" }),
+    );
+
+    expect(await within(modal).findByRole("alert")).toHaveTextContent(
+      "Der Titel ist zu lang.",
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Eintrag bearbeiten" }),
+    ).toBeInTheDocument();
+  });
+
+  it("closes the modal with Esc while editing", async () => {
+    answerPutWith();
+    renderList();
+    await startEditing();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the next movie in the details, not in the form, after editing was left with Esc", async () => {
+    answerPutWith();
+    renderList();
+    await startEditing();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Heat" }));
+
+    expect(
+      within(screen.getByRole("dialog", { name: "Heat" })).getByRole("button", {
+        name: "Bearbeiten",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the next movie in the details, not in the form, after the edited movie vanished in the background", async () => {
+    const fetchSpy = answerPutWith();
+    // SWR reloads the list every 50 ms, like a window that gets the focus again
+    renderList(50);
+    await startEditing();
+
+    // another tab deleted Beetlejuice, the next reload no longer has it
+    fetchSpy.mockImplementation(async () => Response.json([movies[0]]));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Heat" }));
+
+    expect(
+      within(screen.getByRole("dialog", { name: "Heat" })).getByRole("button", {
+        name: "Bearbeiten",
+      }),
     ).toBeInTheDocument();
   });
 });

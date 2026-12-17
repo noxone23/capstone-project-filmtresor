@@ -6,6 +6,7 @@ import {
   getTmdbMovie,
   MOVIES_KEY,
   POSTER_URL,
+  updateMovie,
   type Movie,
   type Crew,
   type TmdbMovie,
@@ -47,7 +48,7 @@ type Details = { crew: Crew; cast: string; year: string; genres: string };
 
 // everything the form sends besides title, medium and packaging
 function extraFields(
-  tmdb: TmdbMovie | null,
+  tmdb: Pick<Movie, "tmdbId" | "posterPath"> | null,
   { crew, cast, year, genres }: Details,
 ) {
   const crewTexts = filledCrew(crew);
@@ -62,20 +63,27 @@ function extraFields(
   };
 }
 
-export default function MovieForm() {
-  const [title, setTitle] = useState("");
-  const [format, setFormat] = useState("");
-  const [packaging, setPackaging] = useState("");
+type Props = {
+  // set when an existing movie is edited, then the form sends PUT instead of POST
+  movie?: Movie;
+  onSaved?: () => void;
+  onCancel?: () => void;
+};
+
+export default function MovieForm({ movie, onSaved, onCancel }: Props) {
+  const [title, setTitle] = useState(movie?.title ?? "");
+  const [format, setFormat] = useState(movie?.format ?? "");
+  const [packaging, setPackaging] = useState(movie?.packaging ?? "");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tmdb, setTmdb] = useState<TmdbMovie | null>(null);
-  const [crew, setCrew] = useState<Crew>({});
+  const [crew, setCrew] = useState<Crew>(movie?.crew ?? {});
   // the cast is one text with commas, extraFields turns it into a list when saving
-  const [cast, setCast] = useState("");
-  const [year, setYear] = useState("");
+  const [cast, setCast] = useState(movie?.cast?.join(", ") ?? "");
+  const [year, setYear] = useState(movie?.releaseYear?.toString() ?? "");
   // the genres are one text with commas, like the cast
-  const [genres, setGenres] = useState("");
+  const [genres, setGenres] = useState(movie?.genres?.join(", ") ?? "");
   // the search field belongs to MovieSearch, the form only needs it to put the focus back after saving
   const searchRef = useRef<HTMLInputElement>(null);
   const { mutate } = useSWRConfig();
@@ -89,20 +97,24 @@ export default function MovieForm() {
   }, [saved]);
   // without the check for tmdb, movies that have no tmdbId would count as equal to "no movie chosen"
   const isDuplicate =
-    tmdb !== null && movies?.some((movie) => movie.tmdbId === tmdb.tmdbId);
+    !movie &&
+    tmdb !== null &&
+    movies?.some((item) => item.tmdbId === tmdb.tmdbId);
   // title and medium are required, the button stays locked and the hint shows until both are there
   const missing = !title.trim() || !format;
   // a click on a hit loads the details and fills the title, the rest is kept for saving
   const handleSelect = async (tmdbId: number) => {
     setError("");
     try {
-      const movie = await getTmdbMovie(tmdbId);
-      setTmdb(movie);
-      setTitle(movie.title);
-      setCrew(movie.crew);
-      setCast(movie.cast.join(", "));
-      setYear(movie.releaseYear ? String(movie.releaseYear) : "");
-      setGenres(movie.genres.join(", "));
+      const hit = await getTmdbMovie(tmdbId);
+      setTmdb(hit);
+      // editing: only the TMDB id and the poster are taken over, the texts stay
+      if (movie) return;
+      setTitle(hit.title);
+      setCrew(hit.crew);
+      setCast(hit.cast.join(", "));
+      setYear(hit.releaseYear ? String(hit.releaseYear) : "");
+      setGenres(hit.genres.join(", "));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unbekannter Fehler.");
     }
@@ -114,6 +126,27 @@ export default function MovieForm() {
     setSaved(false);
     setSaving(true);
     try {
+      if (movie) {
+        // editing: PUT replaces the movie, then the list is reloaded and the modal switches back
+        await updateMovie(movie.id, {
+          status: movie.status,
+          title,
+          format,
+          packaging,
+          ...extraFields(
+            tmdb
+              ? {
+                  tmdbId: tmdb.tmdbId,
+                  posterPath: tmdb.posterPath ?? movie.posterPath,
+                }
+              : movie,
+            { crew, cast, year, genres },
+          ),
+        });
+        await mutate(MOVIES_KEY);
+        onSaved?.();
+        return;
+      }
       await createMovie({
         status: "collection",
         title,
@@ -141,7 +174,7 @@ export default function MovieForm() {
 
   return (
     <>
-      <h2>Film hinzufügen</h2>
+      {!movie && <h2>Film hinzufügen</h2>}
       <MovieSearch onSelect={handleSelect} inputRef={searchRef} />
       <form onSubmit={handleSubmit}>
         {tmdb && <TmdbSummary movie={tmdb} />}
@@ -232,6 +265,11 @@ export default function MovieForm() {
         >
           {saving ? "Speichert …" : "Speichern"}
         </button>
+        {movie && (
+          <button type="button" onClick={onCancel}>
+            Abbrechen
+          </button>
+        )}
         {error && <p role="alert">{error}</p>}
         {saved && <p role="status">Film gespeichert</p>}
         {missing && !saving && !saved && (

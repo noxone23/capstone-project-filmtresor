@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Movie } from "./api";
@@ -29,7 +29,9 @@ afterEach(() => {
 
 describe("MovieDetails", () => {
   it("shows poster, year, badges, genres, crew and cast", () => {
-    render(<MovieDetails movie={fullMovie} onDeleted={vi.fn()} />);
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={vi.fn()} />,
+    );
 
     expect(
       screen.getByRole("img", { name: "Poster von Evil Dead" }),
@@ -73,7 +75,11 @@ describe("MovieDetails", () => {
 
     function renderWithCast(cast: string[]) {
       render(
-        <MovieDetails movie={{ ...fullMovie, cast }} onDeleted={vi.fn()} />,
+        <MovieDetails
+          movie={{ ...fullMovie, cast }}
+          onDeleted={vi.fn()}
+          onEdit={vi.fn()}
+        />,
       );
     }
 
@@ -122,6 +128,7 @@ describe("MovieDetails", () => {
       <MovieDetails
         movie={{ id: "movie-1", status: "collection", title: "Alien" }}
         onDeleted={vi.fn()}
+        onEdit={vi.fn()}
       />,
     );
 
@@ -144,6 +151,7 @@ describe("MovieDetails", () => {
       <MovieDetails
         movie={{ id: "movie-1", status: "collection", title: "Alien" }}
         onDeleted={vi.fn()}
+        onEdit={vi.fn()}
       />,
     );
 
@@ -154,7 +162,7 @@ describe("MovieDetails", () => {
 
   it("shows no placeholder when the movie has a poster", () => {
     const { container } = render(
-      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} />,
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={vi.fn()} />,
     );
 
     expect(container.querySelector(".poster-placeholder")).toBeNull();
@@ -172,6 +180,7 @@ describe("MovieDetails", () => {
           cast: [],
         }}
         onDeleted={vi.fn()}
+        onEdit={vi.fn()}
       />,
     );
 
@@ -195,7 +204,9 @@ describe("MovieDetails deleting", () => {
 
   it("asks for confirmation with the title before anything is deleted", async () => {
     const fetchSpy = answerDeleteWith(204);
-    render(<MovieDetails movie={fullMovie} onDeleted={vi.fn()} />);
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={vi.fn()} />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Löschen" }));
 
@@ -208,7 +219,9 @@ describe("MovieDetails deleting", () => {
   it("deletes the movie after the confirmation and tells the list", async () => {
     const fetchSpy = answerDeleteWith(204);
     const onDeleted = vi.fn();
-    render(<MovieDetails movie={fullMovie} onDeleted={onDeleted} />);
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={onDeleted} onEdit={vi.fn()} />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Löschen" }));
     await userEvent.click(
@@ -227,7 +240,9 @@ describe("MovieDetails deleting", () => {
   it("shows the message and does not tell the list when deleting fails", async () => {
     answerDeleteWith(404, { error: "Film nicht gefunden." });
     const onDeleted = vi.fn();
-    render(<MovieDetails movie={fullMovie} onDeleted={onDeleted} />);
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={onDeleted} onEdit={vi.fn()} />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Löschen" }));
     await userEvent.click(
@@ -245,7 +260,9 @@ describe("MovieDetails deleting", () => {
 
   it("does not show an old error again when the question is opened a second time", async () => {
     answerDeleteWith(404, { error: "Film nicht gefunden." });
-    render(<MovieDetails movie={fullMovie} onDeleted={vi.fn()} />);
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={vi.fn()} />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Löschen" }));
     const dialog = screen.getByRole("dialog", { name: "Film löschen" });
@@ -263,5 +280,36 @@ describe("MovieDetails deleting", () => {
       screen.getByRole("dialog", { name: "Film löschen" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("MovieDetails editing", () => {
+  it("has an Edit button that tells the list once and changes nothing else", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const onEdit = vi.fn();
+    render(
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={onEdit} />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("MovieDetails with a broken poster", () => {
+  it("shows the placeholder when the poster cannot be loaded", () => {
+    const { container } = render(
+      <MovieDetails movie={fullMovie} onDeleted={vi.fn()} onEdit={vi.fn()} />,
+    );
+
+    fireEvent.error(screen.getByRole("img", { name: "Poster von Evil Dead" }));
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(container.querySelector(".poster-placeholder")).toHaveTextContent(
+      "E",
+    );
   });
 });

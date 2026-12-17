@@ -159,6 +159,12 @@ main textarea:focus::placeholder {
   display: none;
 }
 
+/* in the edit modal the hits push the form down instead of floating over it, the modal would cut off what sticks out */
+.modal .movie-search ul {
+  position: static;
+  box-shadow: none;
+}
+
 .movie-search li button {
   width: 100%;
   display: flex;
@@ -1097,13 +1103,21 @@ main .filters select {
   content: " ▴";
 }
 
-/* delete is a quiet red text with a bin, it starts below the poster and stands at the right edge */
-.movie-details > .delete-button {
+/* delete and edit share one row below the poster at the right edge, delete on the left */
+.movie-details > .detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  clear: both;
+  margin-top: 20px;
+}
+
+/* delete is a quiet red text with a bin */
+.movie-details .delete-button {
   display: flex;
   align-items: center;
   gap: 6px;
-  clear: both;
-  margin: 20px 0 0 auto;
   padding: 8px 12px;
   border: 0;
   background: transparent;
@@ -1111,13 +1125,25 @@ main .filters select {
   color: #b00020;
 }
 
-.movie-details > .delete-button:hover {
+.movie-details .delete-button:hover {
   background: #fdecea;
 }
 
-.movie-details > .delete-button svg {
+.movie-details .delete-button svg {
   width: 18px;
   height: 18px;
+}
+
+/* edit is the dark main button */
+.movie-details .edit-button {
+  padding: 8px 16px;
+  background: var(--text);
+  font-weight: 500;
+  color: #fff;
+}
+
+.movie-details .edit-button:hover {
+  background: #343a46;
 }
 
 /* a phone shows the modal over the full screen, the content scrolls */
@@ -1431,6 +1457,43 @@ form details .form-grid {
   width: 100%;
   min-height: 38px;
   padding: 0 12px;
+}
+
+/* in the edit modal "Speichern" and "Abbrechen" stand side by side, both 38 px high:
+   save is the dark main button like "Bearbeiten", cancel is quiet text like the buttons of the delete question */
+.modal .save-button,
+.modal .save-button ~ button {
+  width: auto;
+  min-height: 38px;
+  padding: 0 16px;
+  vertical-align: middle;
+  font-weight: 500;
+}
+
+.modal .save-button {
+  min-width: 110px;
+  margin-right: 8px;
+  background: var(--text);
+  color: #fff;
+}
+
+.modal .save-button:hover {
+  background: #343a46;
+}
+
+/* the dark color must not hide that the button is locked */
+.modal .save-button:disabled {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.modal .save-button ~ button {
+  border: 0;
+  background: transparent;
+}
+
+.modal .save-button ~ button:hover {
+  background: var(--surface);
 }
 
 /* tells why the save button is locked, it stands under the button like the other messages */

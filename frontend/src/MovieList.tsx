@@ -12,6 +12,7 @@ import {
 import Modal from "./Modal";
 import MovieCard from "./MovieCard";
 import MovieDetails from "./MovieDetails";
+import MovieForm from "./MovieForm";
 
 export default function MovieList() {
   const {
@@ -21,6 +22,7 @@ export default function MovieList() {
     mutate,
   } = useSWR<Movie[]>(MOVIES_KEY, fetcher);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const countRef = useRef<HTMLParagraphElement>(null);
   const emptyRef = useRef<HTMLParagraphElement>(null);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -35,7 +37,16 @@ export default function MovieList() {
 
   const openMovie = movies?.find((movie) => movie.id === openId);
 
-  const openDetails = (movie: Movie) => setOpenId(movie.id);
+  const openDetails = (movie: Movie) => {
+    setOpenId(movie.id);
+    setEditing(false);
+  };
+
+  // closing also ends the editing, otherwise the next movie would open in the form
+  const closeModal = () => {
+    setOpenId(null);
+    setEditing(false);
+  };
 
   const handleDeleted = async () => {
     setOpenId(null);
@@ -76,8 +87,25 @@ export default function MovieList() {
         </ul>
       )}
       {openMovie && (
-        <Modal title={openMovie.title} onClose={() => setOpenId(null)}>
-          <MovieDetails movie={openMovie} onDeleted={handleDeleted} />
+        <Modal
+          // a new modal for each view, so the focus starts inside it again (the clicked button is gone)
+          key={editing ? "edit" : "details"}
+          title={editing ? "Eintrag bearbeiten" : openMovie.title}
+          onClose={closeModal}
+        >
+          {editing ? (
+            <MovieForm
+              movie={openMovie}
+              onSaved={() => setEditing(false)}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <MovieDetails
+              movie={openMovie}
+              onDeleted={handleDeleted}
+              onEdit={() => setEditing(true)}
+            />
+          )}
         </Modal>
       )}
     </>
