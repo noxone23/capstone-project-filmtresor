@@ -1166,7 +1166,8 @@ main .filters select {
 /* delete, edit, save and cancel are all 36 px high with the same side padding, so they look equally big */
 .movie-details .delete-button,
 .movie-details .edit-button,
-.modal .form-actions button {
+.modal .form-actions button,
+.form-card .form-actions button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1244,16 +1245,19 @@ main .filters select {
   }
 
   /* the two buttons of the form share the bar equally, the hint has a line of its own above them */
-  .modal .form-actions {
+  .modal .form-actions,
+  .form-card .form-actions {
     flex-wrap: wrap;
   }
 
-  .modal .form-actions .save-hint {
+  .modal .form-actions .save-hint,
+  .form-card .form-actions .save-hint {
     flex: 0 0 100%;
     margin: 0;
   }
 
-  .modal .form-actions button {
+  .modal .form-actions button,
+  .form-card .form-actions button {
     flex: 1;
   }
 
@@ -1590,24 +1594,28 @@ form details .form-grid {
   background: #fff;
 }
 
-.modal .form-actions button {
+.modal .form-actions button,
+.form-card .form-actions button {
   width: auto;
   min-height: 0;
   font-weight: 500;
 }
 
-.modal .save-button {
+.modal .save-button,
+.form-card .save-button {
   min-width: 96px;
   background: var(--text);
   color: #fff;
 }
 
-.modal .save-button:hover {
+.modal .save-button:hover,
+.form-card .save-button:hover {
   background: #343a46;
 }
 
 /* the dark color must not hide that the button is locked */
-.modal .save-button:disabled {
+.modal .save-button:disabled,
+.form-card .save-button:disabled {
   background: var(--surface);
   color: var(--muted);
 }
@@ -1621,7 +1629,31 @@ form details .form-grid {
   background: var(--surface);
 }
 
-/* tells why the save button is locked, it stands under the buttons like the other messages */
+/* the form on the start page stands in a card in the middle, the bar with the hint and "Speichern" is the same as in the edit window,
+   only that it does not stick to the bottom */
+.layout.wide main:has(.form-card) {
+  max-width: none;
+}
+
+.form-card {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+.form-card .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* tells why the save button is locked, it stands in the bar next to the buttons */
 .save-hint {
   color: var(--muted);
 }

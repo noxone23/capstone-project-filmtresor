@@ -1,5 +1,9 @@
 import MovieForm from "./MovieForm";
 
 export default function Home() {
-  return <MovieForm />;
+  return (
+    <div className="form-card">
+      <MovieForm />
+    </div>
+  );
 }
