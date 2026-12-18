@@ -11,19 +11,17 @@ import MoviePoster from "./MoviePoster";
 
 type Props = { movie: Movie; onOpen: (movie: Movie) => void };
 
-// "4K • Steelbook", or only one of the two, or nothing; short is for the small badge on the card
-function badgeText(movie: Movie, short: boolean) {
-  const formats = short
-    ? { ...FORMAT_LABELS, ...FORMAT_SHORT_LABELS }
-    : FORMAT_LABELS;
-  const packagings = short
-    ? { ...PACKAGING_LABELS, ...PACKAGING_SHORT_LABELS }
-    : PACKAGING_LABELS;
-  const parts = [
-    movie.format && (formats[movie.format] ?? movie.format),
-    movie.packaging && (packagings[movie.packaging] ?? movie.packaging),
-  ];
-  return parts.filter(Boolean).join(" • ");
+type Badge = { text: string; title: string };
+
+// one small badge: the short name on the card, the full name in the title; nothing when the value is missing
+function badge(
+  value: string | undefined,
+  labels: Record<string, string>,
+  shortLabels: Record<string, string>,
+): Badge | undefined {
+  if (!value) return undefined;
+  const title = labels[value] ?? value;
+  return { text: shortLabels[value] ?? title, title };
 }
 
 function ratingText(movie: Movie) {
@@ -34,7 +32,10 @@ function ratingText(movie: Movie) {
 }
 
 export default function MovieCard({ movie, onOpen }: Props) {
-  const badge = badgeText(movie, true);
+  const badges = [
+    badge(movie.format, FORMAT_LABELS, FORMAT_SHORT_LABELS),
+    badge(movie.packaging, PACKAGING_LABELS, PACKAGING_SHORT_LABELS),
+  ].filter((item) => item !== undefined);
   const details = [movie.releaseYear, movie.crew?.director]
     .filter(Boolean)
     .join(" • ");
@@ -44,10 +45,14 @@ export default function MovieCard({ movie, onOpen }: Props) {
       <div className="poster-wrap">
         <MoviePoster movie={movie} />
         <div className="pills">
-          {badge && (
-            <span className="pill" title={badgeText(movie, false)}>
-              {badge}
-            </span>
+          {badges.length > 0 && (
+            <div className="pill-stack">
+              {badges.map(({ text, title }) => (
+                <span key={text} className="pill" title={title}>
+                  {text}
+                </span>
+              ))}
+            </div>
           )}
           {!isSeen(movie) && (
             <span className="pill pill-unseen" title="Ungesehen">
