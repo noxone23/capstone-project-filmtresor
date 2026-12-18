@@ -172,7 +172,7 @@ export default function MovieForm({ movie, onSaved, onCancel }: Props) {
     }
   };
 
-  // editing: the hint stands in the bar next to the buttons, adding: it stands under the form
+  // the hint stands in the bar next to the buttons
   const hint = missing && !saving && !saved && (
     <p className="save-hint">Zum Speichern bitte Titel und Medium angeben.</p>
   );
@@ -264,7 +264,7 @@ export default function MovieForm({ movie, onSaved, onCancel }: Props) {
           onCastChange={setCast}
         />
         <div className="form-actions">
-          {movie && hint}
+          {hint}
           {movie && (
             <button type="button" onClick={onCancel}>
               Abbrechen
@@ -280,7 +280,6 @@ export default function MovieForm({ movie, onSaved, onCancel }: Props) {
         </div>
         {error && <p role="alert">{error}</p>}
         {saved && <p role="status">Film gespeichert</p>}
-        {!movie && hint}
       </form>
     </>
   );
