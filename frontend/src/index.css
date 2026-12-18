@@ -134,6 +134,27 @@ main textarea:focus::placeholder {
   margin-bottom: 12px;
 }
 
+/* the magnifier stands inside the field, like in the filters of the collection */
+.movie-search .search-input {
+  position: relative;
+  display: block;
+}
+
+.movie-search .search-input svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.movie-search .search-input input {
+  padding-left: 32px;
+}
+
 .movie-search .hint {
   margin: 4px 0 0;
   font-size: 0.8rem;
@@ -788,13 +809,22 @@ main .filters select {
   letter-spacing: 0.05em;
 }
 
-/* format and packaging on the left, "Ungesehen" on the right */
+/* format and packaging side by side on the left, the eye for "Ungesehen" on the right */
 .pills {
   position: absolute;
   inset: 8px 8px auto;
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
+}
+
+.pill-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* a dark glass, so the text can be read on a light poster as well */
@@ -819,11 +849,19 @@ main .filters select {
   margin-left: auto;
 }
 
-/* the eye is only for the phone, a wide window has room for the word */
+/* the eye replaces the word on every screen size, the word stays for screen readers */
 .pill-unseen svg {
-  display: none;
+  display: block;
   width: 16px;
   height: 16px;
+}
+
+.pill-unseen span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* the texts have their own side margin, because the poster uses the whole width */
@@ -1002,6 +1040,18 @@ main .filters select {
   height: 16px;
 }
 
+/* the edit window: the title stands in a header with a line below it,
+   the cross is centered in the header */
+.modal:has(.form-actions) h2 {
+  margin: -20px -20px 16px;
+  padding: 16px 64px 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal:has(.form-actions) .modal-close {
+  top: 16px;
+}
+
 /* with a poster, the title floats at its right, so both stand side by side like in the wireframe */
 @media (min-width: 601px) {
   .modal:has(.movie-details img) h2,
@@ -1113,13 +1163,21 @@ main .filters select {
   margin-top: 20px;
 }
 
-/* delete is a quiet red text with a bin */
-.movie-details .delete-button {
+/* delete, edit, save and cancel are all 36 px high with the same side padding, so they look equally big */
+.movie-details .delete-button,
+.movie-details .edit-button,
+.modal .form-actions button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
   border: 0;
+}
+
+/* delete is a quiet red text with a bin */
+.movie-details .delete-button {
+  gap: 6px;
   background: transparent;
   font-weight: 500;
   color: #b00020;
@@ -1136,7 +1194,6 @@ main .filters select {
 
 /* edit is the dark main button */
 .movie-details .edit-button {
-  padding: 8px 16px;
   background: var(--text);
   font-weight: 500;
   color: #fff;
@@ -1163,6 +1220,41 @@ main .filters select {
   /* a long title should not take more than two lines */
   .modal h2 {
     font-size: 1.25rem;
+  }
+
+  /* the title is smaller here, so the header is lower and the cross sits higher */
+  .modal:has(.form-actions) .modal-close {
+    top: 14px;
+  }
+
+  /* the bar stands at the bottom of the screen, also when the form is short, and the window keeps room for the
+     scrollbar from the start, so the bar does not get narrower when the form grows longer than the screen */
+  .modal:has(.form-actions) {
+    display: flex;
+    flex-direction: column;
+    scrollbar-gutter: stable;
+  }
+
+  .modal form {
+    flex: 1;
+  }
+
+  .modal form > .form-actions {
+    margin-top: auto;
+  }
+
+  /* the two buttons of the form share the bar equally, the hint has a line of its own above them */
+  .modal .form-actions {
+    flex-wrap: wrap;
+  }
+
+  .modal .form-actions .save-hint {
+    flex: 0 0 100%;
+    margin: 0;
+  }
+
+  .modal .form-actions button {
+    flex: 1;
   }
 
   /* the year stands right under the title, above the poster, and takes no room in the flow */
@@ -1243,17 +1335,26 @@ main .filters select {
 
 /* on a phone there are always two cards next to each other */
 @media (max-width: 767px) {
-  /* on the narrow card the eye replaces the word, the word stays for screen readers */
-  .pill-unseen svg {
-    display: block;
+  /* a little less side padding, so "Blu-ray" and "Mediabook" still fit next to each other on the narrow card */
+  .pill {
+    padding-inline: 6px;
   }
 
-  .pill-unseen span {
+  /* the narrow card has no room for the eye next to both badges, so it moves to the bottom right of the poster;
+     the frame then covers the poster, so only the badges themselves take the mouse */
+  .pills {
+    inset: 8px;
+    pointer-events: none;
+  }
+
+  .pill {
+    pointer-events: auto;
+  }
+
+  .pill-unseen {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    right: 0;
+    bottom: 0;
   }
 
   .movie-grid {
@@ -1319,7 +1420,7 @@ main .filters select {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  main > * {
+  main > :not(.modal-backdrop) {
     animation: page-in 0.25s ease;
   }
 
@@ -1459,20 +1560,44 @@ form details .form-grid {
   padding: 0 12px;
 }
 
-/* in the edit modal "Speichern" and "Abbrechen" stand side by side, both 38 px high:
-   save is the dark main button like "Bearbeiten", cancel is quiet text like the buttons of the delete question */
-.modal .save-button,
-.modal .save-button ~ button {
+/* in the edit modal the buttons are a bar at the bottom of the window with a line above it,
+   "Abbrechen" on the left of "Speichern", both as high as the buttons of the details (see above):
+   save is the dark main button like "Bearbeiten", cancel is quiet text like the buttons of the delete question.
+   The messages stand above the bar, the bar stays visible when the form is longer than the window */
+.modal:has(.form-actions) {
+  padding-bottom: 0;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal form > p {
+  order: 1;
+}
+
+.modal .form-actions {
+  position: sticky;
+  bottom: 0;
+  order: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 16px -20px 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  background: #fff;
+}
+
+.modal .form-actions button {
   width: auto;
-  min-height: 38px;
-  padding: 0 16px;
-  vertical-align: middle;
+  min-height: 0;
   font-weight: 500;
 }
 
 .modal .save-button {
-  min-width: 110px;
-  margin-right: 8px;
+  min-width: 96px;
   background: var(--text);
   color: #fff;
 }
@@ -1487,22 +1612,22 @@ form details .form-grid {
   color: var(--muted);
 }
 
-.modal .save-button ~ button {
+.modal .form-actions button:not(.save-button) {
   border: 0;
   background: transparent;
 }
 
-.modal .save-button ~ button:hover {
+.modal .form-actions button:not(.save-button):hover {
   background: var(--surface);
 }
 
-/* tells why the save button is locked, it stands under the button like the other messages */
+/* tells why the save button is locked, it stands under the buttons like the other messages */
 .save-hint {
   color: var(--muted);
 }
 
 /* error, "Film gespeichert" and the hint are the same size and start at the same place, so the text does not jump when one replaces another */
-.save-button ~ p {
+.form-actions ~ p {
   margin: 8px 0 0;
   font-size: 0.85rem;
 }
@@ -1515,4 +1640,20 @@ main .movie-search input {
 /* a star behind the label of a required field, drawn by CSS so the label text stays "Titel" */
 .required::after {
   content: " *";
+  color: #b00020;
+}
+
+/* the name of the movie under the title of the edit window */
+.modal-subtitle {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* in the bar of the edit window the hint stands left, the buttons stay right */
+.form-actions .save-hint {
+  align-self: center;
+  margin: 0 auto 0 0;
+  font-size: 0.85rem;
 }

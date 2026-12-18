@@ -91,6 +91,7 @@ export default function MovieList() {
           // a new modal for each view, so the focus starts inside it again (the clicked button is gone)
           key={editing ? "edit" : "details"}
           title={editing ? "Eintrag bearbeiten" : openMovie.title}
+          subtitle={editing ? openMovie.title : undefined}
           onClose={closeModal}
         >
           {editing ? (

@@ -35,10 +35,11 @@ describe("MovieCard", () => {
     expect(card).toHaveTextContent("1988 • Tim Burton");
     expect(card).not.toHaveTextContent("Regie:");
     expect(card).not.toHaveTextContent("Jahr:");
-    expect(screen.getByText("4K • Collector's")).toBeInTheDocument();
+    expect(screen.getByText("4K")).toBeInTheDocument();
+    expect(screen.getByText("Collector's")).toBeInTheDocument();
   });
 
-  it("keeps the full names of format and packaging in the title of the badge", () => {
+  it("keeps the full names of format and packaging in the title of their badges", () => {
     renderCard({
       id: "movie-1",
       status: "collection",
@@ -47,9 +48,10 @@ describe("MovieCard", () => {
       packaging: "collectors",
     });
 
-    expect(screen.getByText("4K • Collector's")).toHaveAttribute(
+    expect(screen.getByText("4K")).toHaveAttribute("title", "4K Ultra HD");
+    expect(screen.getByText("Collector's")).toHaveAttribute(
       "title",
-      "4K Ultra HD • Collector's Edition",
+      "Collector's Edition",
     );
   });
 
@@ -62,7 +64,38 @@ describe("MovieCard", () => {
       packaging: "steelbook",
     });
 
-    expect(screen.getByText("Blu-ray • Steelbook")).toBeInTheDocument();
+    expect(screen.getByText("Blu-ray")).toBeInTheDocument();
+    expect(screen.getByText("Steelbook")).toBeInTheDocument();
+  });
+
+  it("shows format and packaging as two separate badges, so neither one is cut off", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      format: "bluray",
+      packaging: "mediabook",
+    });
+
+    const format = screen.getByText("Blu-ray");
+    const packaging = screen.getByText("Mediabook");
+    expect(format).not.toBe(packaging);
+    expect(format.parentElement).toBe(packaging.parentElement);
+    expect(screen.getByRole("listitem")).not.toHaveTextContent("•");
+  });
+
+  it("shows only one badge when only the format or only the packaging is set", () => {
+    renderCard({
+      id: "movie-1",
+      status: "collection",
+      title: "Beetlejuice",
+      packaging: "steelbook",
+    });
+
+    expect(screen.getByText("Steelbook")).toBeInTheDocument();
+    expect(screen.getByText("Steelbook").parentElement?.children).toHaveLength(
+      1,
+    );
   });
 
   it("shows only the year or only the director without a stray separator", () => {

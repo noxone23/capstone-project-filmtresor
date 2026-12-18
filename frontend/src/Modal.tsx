@@ -2,12 +2,17 @@ import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import Icon from "./icons";
 
-type Props = { title: string; onClose: () => void; children: ReactNode };
+type Props = {
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+};
 
 const FOCUSABLE = "button, a[href], input, select, textarea";
 
 // frame for dialogs: background, window with title and close button, focus handling
-export default function Modal({ title, onClose, children }: Props) {
+export default function Modal({ title, subtitle, onClose, children }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -61,7 +66,15 @@ export default function Modal({ title, onClose, children }: Props) {
         >
           <Icon name="close" />
         </button>
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId}>
+          {title}
+          {/* only for the eye, so the name of the dialog stays the title */}
+          {subtitle && (
+            <span className="modal-subtitle" aria-hidden="true">
+              {subtitle}
+            </span>
+          )}
+        </h2>
         {children}
       </div>
     </div>

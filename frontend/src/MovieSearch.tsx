@@ -1,5 +1,6 @@
 import { useEffect, useState, type Ref } from "react";
 import { POSTER_URL, searchTmdb, type TmdbHit } from "./api";
+import Icon from "./icons";
 
 type Props = {
   onSelect: (tmdbId: number) => void;
@@ -53,14 +54,17 @@ export default function MovieSearch({ onSelect, inputRef }: Props) {
     <div className="movie-search">
       <label>
         Film bei TMDB suchen
-        <input
-          type="search"
-          ref={inputRef}
-          value={query}
-          placeholder="z. B. Alien"
-          maxLength={100}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <span className="search-input">
+          <Icon name="search" />
+          <input
+            type="search"
+            ref={inputRef}
+            value={query}
+            placeholder="z. B. Alien"
+            maxLength={100}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </span>
       </label>
       {notFound && (
         <p role="status" className="hint">
